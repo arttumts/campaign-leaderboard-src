@@ -978,7 +978,10 @@ def build(campaigns, map_states, account_ids, account_zones, countries, names, g
         "latest10": sorted(latest10, key=lambda x: -x[3]),
     }
     save_json(out / "meta.json", meta)
-    save_json(out / "top.json", top_rows)
+    # per-player style points (index 11) are two thirds of the list's size and only the style filter and a profile's
+    # "Strongest styles" use them: they go to top-grp.json (same order), loaded when needed; top.json keeps a 0 there
+    save_json(out / "top-grp.json", [r[11] for r in top_rows])
+    save_json(out / "top.json", [r[:11] + [0] + r[12:] for r in top_rows])
     # accounts shown anywhere on the site, best world rank first (for display-name fetching)
     wr_ids = [a for a in (account_ids[i] for i in order if shown[i])]
     seen = set(wr_ids)
