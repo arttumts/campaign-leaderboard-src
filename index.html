@@ -448,6 +448,16 @@
   .mi-medal { display: inline-flex; align-items: center; gap: 8px; padding: 3.5px 12px 2.5px 4px;   /* Inter sits high: text 0.5px lower, the medal kept centred */ border-radius: 999px; background: var(--panel2);
               border: 1px solid var(--line); font-size: 13.5px; font-variant-numeric: tabular-nums; color: var(--text); }
   .mi-medal img, .mi-medal .mi-svgmed, .mi-div { translate: 0 -.5px; }
+  /* gold, silver and bronze stacked in one small pill; hovering it spreads them out with their times */
+  .mstack { gap: 0; padding-right: 4px; cursor: default; transition: padding .3s cubic-bezier(.2, .8, .2, 1); outline: none; }
+  .mstack .ms-i { display: inline-flex; align-items: center; position: relative; transition: margin .3s cubic-bezier(.2, .8, .2, 1); }
+  .mstack .ms-i:nth-child(1) { z-index: 3; } .mstack .ms-i:nth-child(2) { z-index: 2; } .mstack .ms-i:nth-child(3) { z-index: 1; }
+  .mstack .ms-i + .ms-i { margin-left: -16px; }
+  .mstack .ms-t { display: inline-block; max-width: 0; overflow: hidden; opacity: 0; white-space: nowrap; color: var(--text);
+                  transition: max-width .3s cubic-bezier(.2, .8, .2, 1), opacity .2s, margin .3s cubic-bezier(.2, .8, .2, 1); }
+  .mstack:hover, .mstack:focus-visible { padding-right: 12px; }
+  .mstack:hover .ms-i + .ms-i, .mstack:focus-visible .ms-i + .ms-i { margin-left: 14px; }
+  .mstack:hover .ms-t, .mstack:focus-visible .ms-t { max-width: 80px; opacity: 1; margin-left: 8px; transition-delay: 0s, .08s, 0s; }
   .mi-medal .mi-svgmed { width: 30px; height: 30px; flex: none; display: block; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .5)); }
   .mi-medal img { width: 30px; height: 30px; flex: none; display: block; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .5)); }
   .mi-medal span { color: var(--muted); font-size: 12px; font-weight: 500; }
@@ -1707,7 +1717,8 @@ function mapInfoCard(m, list, hist, oldVid, P = {}) {
         <div><small>WR holder</small><b>${holder}</b></div>
         <div><small>Released</small><b>${up ? `<span class="when" data-tip="${up.toLocaleDateString("en-GB", {day: "numeric", month: "long", year: "numeric"})}">${timeAgo(up.getTime() / 1000)}</span>` : dash}</b></div>
       </div>
-      <div class="mi-medals">${m.ch ? `<a class="mi-medal ch" href="https://champion-medals.com/campaign/${encodeURIComponent(camp.toLowerCase().replace(/\s+/g, ""))}" target="_blank" rel="noopener"><img src="img/medals/champion.png" alt="Champion">${fmtTime(m.ch[0])}<i class="mi-div" aria-hidden="true"></i><span class="mi-cnt" aria-label="${fmt(m.ch[1])} players">${PERSON_ICON}${fmt(m.ch[1])}</span></a>` : ""}${m.cut ? `<span class="mi-medal">${TOP1000_MEDAL}${fmtTime(m.cut)}</span>` : ""}${medal("AT", m.at, "author")}${medal("Gold", med[0], "gold")}${medal("Silver", med[1], "silver")}${medal("Bronze", med[2], "bronze")}</div>
+      <div class="mi-medals">${m.ch ? `<a class="mi-medal ch" href="https://champion-medals.com/campaign/${encodeURIComponent(camp.toLowerCase().replace(/\s+/g, ""))}" target="_blank" rel="noopener"><img src="img/medals/champion.png" alt="Champion">${fmtTime(m.ch[0])}<i class="mi-div" aria-hidden="true"></i><span class="mi-cnt" aria-label="${fmt(m.ch[1])} players">${PERSON_ICON}${fmt(m.ch[1])}</span></a>` : ""}${m.cut ? `<span class="mi-medal">${TOP1000_MEDAL}${fmtTime(m.cut)}</span>` : ""}${medal("AT", m.at, "author")}${med[0] ? `<span class="mi-medal mstack" tabindex="0" aria-label="Gold ${fmtTime(med[0])}, silver ${fmtTime(med[1])}, bronze ${fmtTime(med[2])}">${
+          [["gold", med[0]], ["silver", med[1]], ["bronze", med[2]]].filter(x => x[1]).map(([k, t]) => `<span class="ms-i"><img src="img/medals/${k}.png" alt=""><span class="ms-t">${fmtTime(t)}</span></span>`).join("")}</span>` : ""}</div>
       <div class="mi-links">
         ${vid ? `<a class="mi-btn primary" href="https://www.youtube.com/watch?v=${encodeURIComponent(vid)}" target="_blank" rel="noopener">${PLAY_ICON}${m.yt ? "WR video" : `Older WR video (${fmtTime(m.ytOld[1])})`} ${ARROW_OUT}</a>` : ""}
         ${mapUrl(m) ? `<a class="mi-btn" href="${mapUrl(m)}" target="_blank" rel="noopener">trackmania.io ${ARROW_OUT}</a>` : ""}
