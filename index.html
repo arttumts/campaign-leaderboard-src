@@ -796,6 +796,14 @@
     #rankTable th:nth-child(-n+2) { z-index: 3; }
   }
 </style>
+<script>
+  // the grey reel placeholders are for the front page only: decided before the page is drawn, so they never flash
+  // in Discovery / Training or when a link or a tab switch opens another page first
+  (() => { let tab = null; try { tab = sessionStorage.getItem("openTab"); } catch (e) {}
+    const q = new URLSearchParams(location.search).get("set");
+    if (q || (location.hash && location.hash !== "#") || (tab && tab !== "home")) document.documentElement.classList.add("no-sk"); })();
+</script>
+<style>.no-sk .home-sk { display: none; }</style>
 </head>
 <body>
 <header>
@@ -822,7 +830,7 @@
     </div>
   </section>
 
-  <section id="home"><h3 class="sub-h reel-h">RECENT TOP 10s</h3><div class="reel reel-sk" aria-hidden="true"><div class="rc sk km2"><span class="rc-img"></span><span class="rc-body"><span class="rc-l"><i class="skb" style="width:62%"></i><i class="skb" style="width:40%;margin-top:8px"></i></span><span class="rc-t"><i class="skb" style="width:62px"></i><i class="skb" style="width:40px;margin:8px 0 0 auto"></i></span></span></div><div class="rc sk km1"><span class="rc-img"></span><span class="rc-body"><span class="rc-l"><i class="skb" style="width:62%"></i><i class="skb" style="width:40%;margin-top:8px"></i></span><span class="rc-t"><i class="skb" style="width:62px"></i><i class="skb" style="width:40px;margin:8px 0 0 auto"></i></span></span></div><div class="rc sk k0"><span class="rc-img"></span><span class="rc-body"><span class="rc-l"><i class="skb" style="width:62%"></i><i class="skb" style="width:40%;margin-top:8px"></i></span><span class="rc-t"><i class="skb" style="width:62px"></i><i class="skb" style="width:40px;margin:8px 0 0 auto"></i></span></span></div><div class="rc sk kp1"><span class="rc-img"></span><span class="rc-body"><span class="rc-l"><i class="skb" style="width:62%"></i><i class="skb" style="width:40%;margin-top:8px"></i></span><span class="rc-t"><i class="skb" style="width:62px"></i><i class="skb" style="width:40px;margin:8px 0 0 auto"></i></span></span></div><div class="rc sk kp2"><span class="rc-img"></span><span class="rc-body"><span class="rc-l"><i class="skb" style="width:62%"></i><i class="skb" style="width:40%;margin-top:8px"></i></span><span class="rc-t"><i class="skb" style="width:62px"></i><i class="skb" style="width:40px;margin:8px 0 0 auto"></i></span></span></div></div></section>
+  <section id="home"><div class="home-sk"><h3 class="sub-h reel-h">RECENT TOP 10s</h3><div class="reel reel-sk" aria-hidden="true"><div class="rc sk km2"><span class="rc-img"></span><span class="rc-body"><span class="rc-l"><i class="skb" style="width:62%"></i><i class="skb" style="width:40%;margin-top:8px"></i></span><span class="rc-t"><i class="skb" style="width:62px"></i><i class="skb" style="width:40px;margin:8px 0 0 auto"></i></span></span></div><div class="rc sk km1"><span class="rc-img"></span><span class="rc-body"><span class="rc-l"><i class="skb" style="width:62%"></i><i class="skb" style="width:40%;margin-top:8px"></i></span><span class="rc-t"><i class="skb" style="width:62px"></i><i class="skb" style="width:40px;margin:8px 0 0 auto"></i></span></span></div><div class="rc sk k0"><span class="rc-img"></span><span class="rc-body"><span class="rc-l"><i class="skb" style="width:62%"></i><i class="skb" style="width:40%;margin-top:8px"></i></span><span class="rc-t"><i class="skb" style="width:62px"></i><i class="skb" style="width:40px;margin:8px 0 0 auto"></i></span></span></div><div class="rc sk kp1"><span class="rc-img"></span><span class="rc-body"><span class="rc-l"><i class="skb" style="width:62%"></i><i class="skb" style="width:40%;margin-top:8px"></i></span><span class="rc-t"><i class="skb" style="width:62px"></i><i class="skb" style="width:40px;margin:8px 0 0 auto"></i></span></span></div><div class="rc sk kp2"><span class="rc-img"></span><span class="rc-body"><span class="rc-l"><i class="skb" style="width:62%"></i><i class="skb" style="width:40%;margin-top:8px"></i></span><span class="rc-t"><i class="skb" style="width:62px"></i><i class="skb" style="width:40px;margin:8px 0 0 auto"></i></span></span></div></div></div></section>
 
   <section id="ranking" class="hidden">
     <div class="tools">
@@ -1058,10 +1066,6 @@ const SET = (k => k in SETS ? k : "")(new URLSearchParams(location.search).get("
 const DATA = SET ? `data/x/${SET}/` : "data/";
 // Discovery and Training are tabs after Stats (and Seasonal next to them while one of those is open);
 // switching fades the page out, then the other set loads and fades in
-// the grey reel placeholders are for the front page only: not in Discovery / Training, nor when a link or a tab
-// switch opens another page first
-(() => { let tab = null; try { tab = sessionStorage.getItem("openTab"); } catch (e) {}
-  if (SET || (location.hash && location.hash !== "#") || (tab && tab !== "home")) $("home").innerHTML = ""; })();
 // the tab row stays the same everywhere: in Discovery / Training the seasonal tabs lead back to the seasonal site
 document.querySelectorAll("#tabs .settab").forEach(a => { a.classList.toggle("on", a.dataset.set === SET); if (a.dataset.set === "") a.remove(); });
 if (SET) document.querySelectorAll("#tabs button.on").forEach(b => b.classList.remove("on"));
