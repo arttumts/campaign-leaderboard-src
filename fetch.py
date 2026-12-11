@@ -360,8 +360,16 @@ def deep_jobs(all_maps, ages):
     return [(m, "C") for m in pool[:min(max(quota, overdue), C_PER_RUN)] if ages[m["uid"]]["C"] > 0.8]
 
 
-# a campaign's WR comparison video (day 1 / 7 / 90), YouTube id by campaign name, added by hand
-CAMP_VIDEOS = {k: v for k, v in load_json(ROOT / "campaign-videos.json", {}).items() if not k.startswith("_")} if (ROOT / "campaign-videos.json").exists() else {}
+# a campaign's WR comparison video (day 1 / 7 / 90): YouTube id by campaign name, from the comparison playlist
+# (comparison_videos) with campaign-videos.json (added by hand) taking precedence
+class _CampVideos(dict):
+    def get(self, k, d=None):
+        if not self:
+            self.update(load_json(STATE / "campvideos.json", {}))
+            self.update({k2: v for k2, v in load_json(ROOT / "campaign-videos.json", {}).items() if not k2.startswith("_")})
+            self.setdefault("", None)
+        return super().get(k, d)
+CAMP_VIDEOS = _CampVideos()
 
 _CHAMP = {}
 
@@ -1062,6 +1070,41 @@ YT_KEY = os.getenv("YOUTUBE_API_KEY", "").strip()
 YT_HANDLE = os.getenv("YOUTUBE_HANDLE", "@Trackmania2020WorldRecords")
 
 
+COMPARE_PLAYLIST = os.getenv("COMPARE_PLAYLIST", "PLmaxLy04iiBnE8N8qC3wvHAvlyGeGADAC")
+
+
+def comparison_videos():
+    """Campaign WR comparison videos ("Summer 2026 WR Comparison - Day 1 vs Day 7 vs Day 90") from their YouTube
+    playlist, cached in state/campvideos.json ({campaign name: video id}); a few requests a run, none without a key."""
+    path = STATE / "campvideos.json"
+    data = load_json(path, {})
+    if not YT_KEY or not COMPARE_PLAYLIST:
+        return data
+    s, token, pages = requests.Session(), None, 0
+    try:
+        while pages < 10:
+            params = {"part": "snippet", "playlistId": COMPARE_PLAYLIST, "maxResults": 50, "key": YT_KEY}
+            if token:
+                params["pageToken"] = token
+            r = s.get("https://www.googleapis.com/youtube/v3/playlistItems", params=params, timeout=30)
+            r.raise_for_status()
+            j = r.json(); pages += 1
+            for it in j.get("items", []):
+                sn = it.get("snippet", {})
+                vid = sn.get("resourceId", {}).get("videoId")
+                m = re.match(r"\s*(.+?)\s+WR\s+Comparison", sn.get("title", ""), re.I)
+                if vid and m:
+                    data[m.group(1).strip()] = vid
+            token = j.get("nextPageToken")
+            if not token:
+                break
+        print(f"Comparison videos: {len(data)} campaigns ({pages} requests).", flush=True)
+    except (requests.RequestException, KeyError) as e:
+        print(f"Comparison videos: skipped ({e})", flush=True)
+    save_json(path, data)
+    return data
+
+
 def youtube_videos():
     """Titles of every upload of the WR channel, cached in state/youtube.json ({videoId: title}).
     Uses the YouTube Data API (YOUTUBE_API_KEY): the first run lists the whole channel (50 per request),
@@ -1212,6 +1255,7 @@ def wr_only():
     update_wr_history(api, every, map_states, acc["ids"], mapinfo)
     update_record_dates(api, every, map_states, acc["ids"], mapinfo)
     youtube_videos()
+    comparison_videos()
     names = load_json(STATE / "names.json.gz", {})
     countries, tmx = zone_countries(None), load_json(STATE / "tmx.json", {})
     tags = load_json(STATE / "clubtags.json.gz", {"tags": {}})["tags"]
@@ -1293,6 +1337,7 @@ def main():
     update_wr_history(api, every, map_states, accounts.ids, mapinfo)
     update_record_dates(api, every, map_states, accounts.ids, mapinfo)
     youtube_videos()
+    comparison_videos()
     names = load_json(STATE / "names.json.gz", {})
     acc = {"ids": accounts.ids, "zones": accounts.zones}
     _, wanted = build_all(campaigns, extra, map_states, acc, countries, names, "", now, mapinfo, tmx)
