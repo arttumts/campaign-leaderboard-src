@@ -1727,8 +1727,8 @@ function campInfoCard(ci, d, person) {
   const c = M.campaigns[ci], up = campStart(ci), n = d.maps.length;
   const sc = {fall: "232, 92, 23", winter: "78, 128, 206", spring: "196, 92, 116", summer: "191, 208, 60"}[seasonOf(ci)] || "143, 220, 198";
   const top5 = (d.top || []).slice(0, 5);
-  const wrs = {}; d.maps.forEach(mi => { const w = M.maps[mi].wrName; if (w) wrs[w] = (wrs[w] || 0) + 1; });
-  const most = Object.entries(wrs).sort((a, b) => b[1] - a[1])[0];
+  // every map's WR added up (only when all of them are known)
+  const wrSum = d.maps.every(mi => M.maps[mi].wrTime) ? d.maps.reduce((t, mi) => t + M.maps[mi].wrTime, 0) : null;
   // the campaign's WR comparison video (day 1 / 7 / 90) when it's listed, otherwise a YouTube search for it
   // (none for the running campaign: its video comes after the season ends and is added by hand)
   const running = M.campaigns.every((x, i) => i === ci || (x.start || 0) < (c.start || 0));
@@ -1741,7 +1741,7 @@ function campInfoCard(ci, d, person) {
       <h3 class="mi-name">${esc(c.name)}</h3>
       <div class="mi-stats">
         <div><small>Released</small><b>${up ? relBtn(up) : dash}</b></div>
-        <div><small>Most WRs</small><b>${most ? `${nameLink(most[0])} <span class="muted" style="font-weight:500">· ${most[1]}</span>` : dash}</b></div>
+        <div><small>All WRs combined</small><b>${wrSum ? `<span data-tip="All ${n} maps back to back at WR pace">${fmtTime(wrSum)}</span>` : dash}</b></div>
       </div>
       <div class="mi-links">
         ${yt ? `<a class="mi-btn primary" href="${yt}" target="_blank" rel="noopener">${PLAY_ICON}WR comparison ${ARROW_OUT}</a>` : ""}
