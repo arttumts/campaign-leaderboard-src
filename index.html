@@ -1728,7 +1728,9 @@ function campInfoCard(ci, d, person) {
   const wrs = {}; d.maps.forEach(mi => { const w = M.maps[mi].wrName; if (w) wrs[w] = (wrs[w] || 0) + 1; });
   const most = Object.entries(wrs).sort((a, b) => b[1] - a[1])[0];
   // the campaign's WR comparison video (day 1 / 7 / 90) when it's listed, otherwise a YouTube search for it
-  const yt = c.cv ? `https://www.youtube.com/watch?v=${encodeURIComponent(c.cv)}`
+  // (none for the running campaign: its video comes after the season ends and is added by hand)
+  const running = M.campaigns.every((x, i) => i === ci || (x.start || 0) < (c.start || 0));
+  const yt = c.cv ? `https://www.youtube.com/watch?v=${encodeURIComponent(c.cv)}` : running ? null
     : `https://www.youtube.com/results?search_query=${encodeURIComponent(`Trackmania ${c.name} world records comparison day 1 7 90`)}`;
   return `<div class="mapinfo campinfo">
     <div class="mi-img"><img alt="" decoding="async" src="${(SEASON_ART[seasonOf(ci)] ?? SEASON_ART.fall).src}"></div>
@@ -1742,7 +1744,8 @@ function campInfoCard(ci, d, person) {
       </div>
       ${top5.length ? `<div class="ci-top">${top5.map(([wr, pts, cr]) => `<div><span class="ci-r ${rkc(cr)}">${cr}</span><span class="ci-p">${person(wr)}</span><span class="ci-pts">${fmt(pts)}</span></div>`).join("")}</div>` : ""}
       <div class="mi-links">
-        <a class="mi-btn primary" href="${yt}" target="_blank" rel="noopener">${PLAY_ICON}WR comparison ${ARROW_OUT}</a>
+        ${yt ? `<a class="mi-btn primary" href="${yt}" target="_blank" rel="noopener">${PLAY_ICON}WR comparison ${ARROW_OUT}</a>` : ""}
+        ${c.id ? `<a class="mi-btn" href="https://trackmania.io/#/campaigns/seasonal/${encodeURIComponent(c.id)}" target="_blank" rel="noopener">trackmania.io ${ARROW_OUT}</a>` : ""}
       </div>
     </div>
   </div>`;
