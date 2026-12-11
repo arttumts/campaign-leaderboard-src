@@ -1057,9 +1057,9 @@ const SET = (k => k in SETS ? k : "")(new URLSearchParams(location.search).get("
 const DATA = SET ? `data/x/${SET}/` : "data/";
 // Discovery and Training are tabs after Stats (and Seasonal next to them while one of those is open);
 // switching fades the page out, then the other set loads and fades in
-document.querySelectorAll("#tabs .settab").forEach(a => { a.classList.toggle("on", a.dataset.set === SET); if (a.dataset.set === "" && !SET) a.remove(); });
-// in Discovery and Training only the ranking is shown (no Home, Campaigns, Maps … tabs for now)
-if (SET) document.querySelectorAll("#tabs [data-tab], #tabs .tabsep").forEach(el => el.remove());
+// the tab row stays the same everywhere: in Discovery / Training the seasonal tabs lead back to the seasonal site
+document.querySelectorAll("#tabs .settab").forEach(a => { a.classList.toggle("on", a.dataset.set === SET); if (a.dataset.set === "") a.remove(); });
+if (SET) document.querySelectorAll("#tabs button.on").forEach(b => b.classList.remove("on"));
 // Training is one campaign: no campaign or style filters
 if (SET === "training") ["campMS", "styleMS"].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = "none"; });
 (() => {
@@ -1119,6 +1119,10 @@ function init() {
   fancySelect($("mapStyle"), {deco: styleDeco});
 
   document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
+    if (SET) {                                   // Discovery / Training: back to the seasonal site, on this tab
+      try { sessionStorage.setItem("openTab", b.dataset.tab); sessionStorage.setItem("setSwitch", "1"); } catch (e) {}
+      document.body.classList.add("leaving"); setTimeout(() => { location.href = "./"; }, 220); return;
+    }
     if (!$("campview").classList.contains("hidden")) try { history.pushState(null, "", listHash()); } catch (e) {}
     showTab(b.dataset.tab);
   });
@@ -1133,7 +1137,8 @@ function init() {
   if (params.get("country")) MS.country.set(params.get("country").split(",").filter(c => M.countries.some(x => x.code === c)));
   loadCountry();
   renderMaps(); renderCountries(); renderHome();
-  if (!routeHash() && SET) showTab("ranking");
+  let openTab = null; try { openTab = sessionStorage.getItem("openTab"); sessionStorage.removeItem("openTab"); } catch (e) {}
+  if (!routeHash()) { if (SET) showTab("ranking"); else if (TABS.includes(openTab)) showTab(openTab); }
 }
 
 // tabs, and the campaign page that takes the place of the tab content
@@ -1145,7 +1150,7 @@ function showTab(tab) {
   // one country filter, shared by Ranking, Campaigns, Maps and Stats: it moves to whichever of them is shown
   const slot = {ranking: "rankCountrySlot", campaigns: "campCountrySlot", maps: "mapCountrySlot", stats: "statsCountrySlot"}[tab];
   if (slot) $(slot).append($("countryMS"));
-  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x.dataset.tab === tab));
+  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", !SET && x.dataset.tab === tab));
   TABS.forEach(id => $(id).classList.toggle("hidden", id !== tab));
   $("campview").classList.add("hidden");
 }
@@ -1156,7 +1161,7 @@ function showPage(kind) {
   TABS.forEach(id => $(id).classList.add("hidden"));
   $("campview").classList.remove("hidden"); $("campview").dataset.kind = kind;
   $("campBody").hidden = kind === "player"; $("playerPage").hidden = kind !== "player";
-  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x.dataset.tab === lastTab));
+  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", !SET && x.dataset.tab === lastTab));
 }
 const goBackToTab = () => { try { history.pushState(null, "", listHash()); } catch (e) {} showTab(lastTab); };
 const rowByRank = n => TOP.find(r => r[R.rank] === n) || rows.find(r => r[R.rank] === n);
