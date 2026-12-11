@@ -233,7 +233,7 @@ def get_campaigns(api: Nadeo):
     for c in campaigns:
         name = strip_format(c.get("name", ""))
         maps = sorted(c.get("playlist", []), key=lambda m: m["position"])
-        out.append({"name": name, "start": c.get("startTimestamp"), "end": c.get("endTimestamp"),
+        out.append({"name": name, "start": c.get("startTimestamp"), "end": c.get("endTimestamp"), "id": c.get("id"),
                     "maps": [{"uid": m["mapUid"], "name": f"{name} - {m['position'] + 1:02d}"} for m in maps]})
     out.sort(key=lambda c: c["start"] or 0)
     save_json(STATE / "campaigns.json", out)
@@ -895,7 +895,7 @@ def build(campaigns, map_states, account_ids, account_zones, countries, names, g
         for i in who:
             aid = account_ids[i]
             pl[int(world_rank[i])] = [names.get(aid) or aid[:8], zone_info[i][1], (tags or {}).get(aid, "")]
-        save_json(out / "camp" / f"{ci}.json", {"maps": mis, "e": e, "top": ctop, "players": pl,
+        save_json(out / "camp" / f"{ci}.json", {"maps": mis, "e": e, "top": ctop, "players": pl, "np": int((col > 0).sum()),
                                                  "wrh": [wr_history_out(mi) for mi in mis]})
 
     # one bit per map (in site map order): is the player in that map's top 1000? Lets the site count
@@ -956,7 +956,7 @@ def build(campaigns, map_states, account_ids, account_zones, countries, names, g
 
     meta = {
         "generated": generated, "depth": SCORE_DEPTH, "deep": DEPTH if "C" in SEGMENTS else 0, "players": int(len(order)),
-        "campaigns": [{"name": c["name"], "start": c["start"], "end": c["end"]} for c in campaigns],
+        "campaigns": [{"name": c["name"], "start": c["start"], "end": c["end"], "id": c.get("id")} for c in campaigns],
         "maps": maps_out, "countries": country_meta,
         "styles": [{"id": t, "name": tmx["tags"].get(str(t), {}).get("name", str(t)),
                     "color": tmx["tags"].get(str(t), {}).get("color", ""), "maps": tag_count[t]} for t in style_ids],

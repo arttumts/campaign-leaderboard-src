@@ -440,6 +440,14 @@
   .mi-name { margin: -6px 0 0; font-size: 26px; font-weight: 700; color: var(--strong); letter-spacing: -0.02em; line-height: 1.15; }
   .mi-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px 22px; }
   .mi-stats div { min-width: 0; }
+  .campinfo .mi-img img { object-position: right center; }
+  .ci-top { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+  .ci-top > div { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 8px; align-items: center;
+                  padding: 8px 10px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--line); min-width: 0; }
+  .ci-r { grid-row: span 2; font-weight: 800; font-size: 15px; min-width: 14px; text-align: center; }
+  .ci-p { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; }
+  .ci-pts { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  @media (max-width: 1000px) { .ci-top { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   .mi-stats small { display: block; color: var(--muted); font-size: 12px; font-weight: 500; margin-bottom: 2px; }
   .mi-stats b { display: block; color: var(--strong); font-size: 16px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mi-stats b .flagimg, .mi-stats b img { vertical-align: -2px; }
@@ -1705,12 +1713,44 @@ const mapDiff = m => { const no = +(/-\s*(\d+)\s*$/.exec(m.name)?.[1] || 0);
   return !no || no > 20 ? "black" : no > 15 ? "red" : no > 10 ? "blue" : no > 5 ? "green" : "white"; };
 const upDate = v => { if (v == null) return null; const d = typeof v === "number" ? new Date(v * (v < 1e12 ? 1000 : 1)) : new Date(v);
   return isNaN(d) ? null : d; };
+// a campaign's release: its start in Nadeo's data; Summer 2020's start there is a pre-launch date, so the game's launch
+const campStart = ci => { const c = M.campaigns[ci]; if (!c) return null;
+  return c.name === "Summer 2020" ? new Date(Date.UTC(2020, 6, 1, 15)) : c.start ? new Date(c.start * 1000) : null; };
+// "x ago" or the date and time (visitor's time zone), switched by clicking
+const relBtn = d => { const ago = timeAgo(d.getTime() / 1000),
+    date = d.toLocaleString("en-GB", {day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZoneName: "short"}).replace(" at ", ", ");
+  return `<button type="button" class="reltog" data-ago="${ago}" data-date="${date}" aria-label="Released ${date}: click to switch between date and time since">${relDate ? date : ago}</button>`; };
+// the campaign page's header card: season art, release, the campaign's top 5 and links
+function campInfoCard(ci, d, person) {
+  const c = M.campaigns[ci], up = campStart(ci), n = d.maps.length;
+  const sc = {fall: "232, 92, 23", winter: "78, 128, 206", spring: "196, 92, 116", summer: "191, 208, 60"}[seasonOf(ci)] || "143, 220, 198";
+  const top5 = (d.top || []).slice(0, 5);
+  const wrs = {}; d.maps.forEach(mi => { const w = M.maps[mi].wrName; if (w) wrs[w] = (wrs[w] || 0) + 1; });
+  const most = Object.entries(wrs).sort((a, b) => b[1] - a[1])[0];
+  const yt = `https://www.youtube.com/results?search_query=${encodeURIComponent(`Trackmania ${c.name} campaign world records comparison`)}`;
+  return `<div class="mapinfo campinfo">
+    <div class="mi-img"><img alt="" decoding="async" src="${(SEASON_ART[seasonOf(ci)] ?? SEASON_ART.fall).src}"></div>
+    <div class="mi-body">
+      <div class="mi-kicker" style="--dc:${sc}"><i></i>Official campaign · ${n} maps</div>
+      <h3 class="mi-name">${esc(c.name)}</h3>
+      <div class="mi-stats">
+        <div><small>Released</small><b>${up ? relBtn(up) : dash}</b></div>
+        <div><small>Most WRs</small><b>${most ? `${nameLink(most[0])} <span class="muted" style="font-weight:500">· ${most[1]}</span>` : dash}</b></div>
+        <div><small>Players with points</small><b>${d.np ? fmt(d.np) : dash}</b></div>
+      </div>
+      ${top5.length ? `<div class="ci-top">${top5.map(([wr, pts, cr]) => `<div><span class="ci-r ${rkc(cr)}">${cr}</span><span class="ci-p">${person(wr)}</span><span class="ci-pts">${fmt(pts)}</span></div>`).join("")}</div>` : ""}
+      <div class="mi-links">
+        <a class="mi-btn primary" href="${yt}" target="_blank" rel="noopener">${PLAY_ICON}WR comparison ${ARROW_OUT}</a>
+      </div>
+    </div>
+  </div>`;
+}
 function mapInfoCard(m, list, hist, oldVid, P = {}) {
   const camp = M.campaigns[m.c]?.name || "", dc = mapDiff(m);
   // released = the campaign's start in Nadeo's data (a map's upload date is often days earlier); Summer 2020's start
   // there is a pre-launch date, so it uses the game's launch, 1 July 2020
   const cs = M.campaigns[m.c]?.start, wr = list[0], wrWho = wr ? P[wr[2]] : null;
-  const up = camp === "Summer 2020" ? new Date(Date.UTC(2020, 6, 1, 15)) : cs ? new Date(cs * 1000) : upDate(m.up);
+  const up = campStart(m.c) || upDate(m.up);
   const holder = wrWho ? `${flag(wrWho[1])}${nameLink(wrWho[0])}` : m.wrName ? `${flag(m.wrCode)}${nameLink(m.wrName)}` : dash;
   const players = m.pc ? fmt(m.pc) : m.n >= 990 ? "1,000+" : fmt(m.n);     // the exact count arrives with the nightly update
   const medal = (label, t, img) => t ? `<span class="mi-medal"><img src="img/medals/${img}.png" alt="${label}">${fmtTime(t)}</span>` : "";
@@ -1725,7 +1765,7 @@ function mapInfoCard(m, list, hist, oldVid, P = {}) {
         <div><small>World record</small><b class="r1">${wr ? fmtTime(wr[1]) : m.wrTime ? fmtTime(m.wrTime) : dash}</b></div>
         <div><small>WR holder</small><b>${holder}</b></div>
         <div><small>Released</small><b>${up ? (() => { const ago = timeAgo(up.getTime() / 1000), date = up.toLocaleString("en-GB", {day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZoneName: "short"}).replace(" at ", ", ");   // the visitor's own time zone
-          return `<button type="button" class="reltog" data-ago="${ago}" data-date="${date}" aria-label="Released ${date}: click to switch between date and time since">${relDate ? date : ago}</button>`; })() : dash}</b></div>
+          return relBtn(up); })() : dash}</b></div>
       </div>
       <div class="mi-medals">${m.ch ? `<a class="mi-medal ch" href="https://champion-medals.com/campaign/${encodeURIComponent(camp.toLowerCase().replace(/\s+/g, ""))}" target="_blank" rel="noopener"><img src="img/medals/champion.png" alt="Champion">${fmtTime(m.ch[0])}<i class="mi-div" aria-hidden="true"></i><span class="mi-cnt" aria-label="${fmt(m.ch[1])} players">${PERSON_ICON}${fmt(m.ch[1])}</span></a>` : ""}${m.cut ? `<span class="mi-medal">${TOP1000_MEDAL}${fmtTime(m.cut)}<span class="mi-q" tabindex="0" data-tip="The #${fmt(M.depth)} time: drive this or faster to get into the top ${fmt(M.depth)}" aria-label="The #${fmt(M.depth)} time: drive this or faster to get into the top ${fmt(M.depth)}"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7.25" fill="none" stroke="currentColor" stroke-opacity=".45"/><path d="M6.1 6.3a1.95 1.95 0 1 1 2.7 1.8c-.5.22-.8.6-.8 1.1v.45" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="11.5" r=".95" fill="currentColor"/></svg></span></span>` : ""}${medal("AT", m.at, "author")}${med[0] ? `<span class="mi-medal mstack" tabindex="0" aria-label="Gold ${fmtTime(med[0])}, silver ${fmtTime(med[1])}, bronze ${fmtTime(med[2])}">${
           [["gold", med[0]], ["silver", med[1]], ["bronze", med[2]]].filter(x => x[1]).map(([k, t]) => `<span class="ms-i"><img src="img/medals/${k}.png" alt=""><span class="ms-t">${fmtTime(t)}</span></span>`).join("")}</span>` : ""}</div>
@@ -2224,7 +2264,7 @@ async function openCampaign(ci, k = -1, mapIdx = null, push = true) {
           return `<tr><td class="num ${i < 3 ? "r" + (i + 1) : ""}">${i + 1}</td><td><a href="#" class="plink" data-wr="${r[R.rank]}">${who(r)}</a></td>
             <td class="num muted">${cr ? "#" + fmt(cr) : dash}</td><td class="num ${i < 3 ? "r" + (i + 1) : ""}">${fmt(r[R.camp][ci])}</td></tr>`; }).join("")
       : (d.top || []).map(([wr, pts, cr]) => `<tr><td class="num ${rkc(cr)}">${cr}</td><td>${person(wr)}</td><td class="num ${rkc(cr)}">${fmt(pts)}</td></tr>`).join("");
-    body = `${latestCol}<div><h3 class="sub-h">${topTitle}</h3><div class="wrap"><table class="ptable ctop"><colgroup><col class="c-n"><col>${byCountry ? `<col class="c-w">` : ""}<col class="c-p"></colgroup><thead><tr><th class="num">#</th><th>Player</th>${byCountry ? `<th class="num">World</th>` : ""}<th class="num">Points</th></tr></thead><tbody>${
+    body = `${campInfoCard(ci, d, person)}${latestCol}<div><h3 class="sub-h">${topTitle}</h3><div class="wrap"><table class="ptable ctop"><colgroup><col class="c-n"><col>${byCountry ? `<col class="c-w">` : ""}<col class="c-p"></colgroup><thead><tr><th class="num">#</th><th>Player</th>${byCountry ? `<th class="num">World</th>` : ""}<th class="num">Points</th></tr></thead><tbody>${
       topRows || `<tr><td colspan="4" class="muted">No players from the selected countries in this campaign.</td></tr>`}</tbody></table></div></div>`;
   } else {
     const m = M.maps[d.maps[k]], list = d.e[k].filter(x => x[0] <= 100);
