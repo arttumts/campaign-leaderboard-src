@@ -1727,7 +1727,9 @@ function campInfoCard(ci, d, person) {
   const top5 = (d.top || []).slice(0, 5);
   const wrs = {}; d.maps.forEach(mi => { const w = M.maps[mi].wrName; if (w) wrs[w] = (wrs[w] || 0) + 1; });
   const most = Object.entries(wrs).sort((a, b) => b[1] - a[1])[0];
-  const yt = `https://www.youtube.com/results?search_query=${encodeURIComponent(`Trackmania ${c.name} campaign world records comparison`)}`;
+  // the campaign's WR comparison video (day 1 / 7 / 90) when it's listed, otherwise a YouTube search for it
+  const yt = c.cv ? `https://www.youtube.com/watch?v=${encodeURIComponent(c.cv)}`
+    : `https://www.youtube.com/results?search_query=${encodeURIComponent(`Trackmania ${c.name} world records comparison day 1 7 90`)}`;
   return `<div class="mapinfo campinfo">
     <div class="mi-img"><img alt="" decoding="async" src="${(SEASON_ART[seasonOf(ci)] ?? SEASON_ART.fall).src}"></div>
     <div class="mi-body">

@@ -360,6 +360,9 @@ def deep_jobs(all_maps, ages):
     return [(m, "C") for m in pool[:min(max(quota, overdue), C_PER_RUN)] if ages[m["uid"]]["C"] > 0.8]
 
 
+# a campaign's WR comparison video (day 1 / 7 / 90), YouTube id by campaign name, added by hand
+CAMP_VIDEOS = {k: v for k, v in load_json(ROOT / "campaign-videos.json", {}).items() if not k.startswith("_")} if (ROOT / "campaign-videos.json").exists() else {}
+
 _CHAMP = {}
 
 
@@ -956,7 +959,8 @@ def build(campaigns, map_states, account_ids, account_zones, countries, names, g
 
     meta = {
         "generated": generated, "depth": SCORE_DEPTH, "deep": DEPTH if "C" in SEGMENTS else 0, "players": int(len(order)),
-        "campaigns": [{"name": c["name"], "start": c["start"], "end": c["end"], "id": c.get("id")} for c in campaigns],
+        "campaigns": [{"name": c["name"], "start": c["start"], "end": c["end"], "id": c.get("id"),
+                       "cv": CAMP_VIDEOS.get(c["name"])} for c in campaigns],
         "maps": maps_out, "countries": country_meta,
         "styles": [{"id": t, "name": tmx["tags"].get(str(t), {}).get("name", str(t)),
                     "color": tmx["tags"].get(str(t), {}).get("color", ""), "maps": tag_count[t]} for t in style_ids],
