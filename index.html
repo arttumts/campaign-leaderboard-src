@@ -679,6 +679,19 @@
   @media (max-width: 640px) { .rc.sk.km1 { transform: translateX(-281px) scale(.8); } .rc.sk.kp1 { transform: translateX(281px) scale(.8); }
     .rc.sk.km2 { transform: translateX(-509.8px) scale(.64); } .rc.sk.kp2 { transform: translateX(509.8px) scale(.64); } }
   @keyframes skel { to { background-position: -200% 0; } }
+  /* skeleton screens (tables, cards and the campaign page while their data loads) */
+  .skb { display: block; height: 12px; border-radius: 6px; }
+  .skb, .sk-flag, .sk-thumb, .sk-img { background: linear-gradient(90deg, #1e1e1e 25%, #282828 50%, #1e1e1e 75%) 0 0 / 200% 100%; animation: skel 1.4s linear infinite; }
+  td.num .skb { margin-left: auto; }
+  .sk-row td { height: 21px; }
+  .sk-row td > .sk-flag + .skb, .sk-row td > .sk-thumb + .skb { display: inline-block; vertical-align: middle; }
+  .sk-flag { display: inline-block; width: 22px; height: 15px; border-radius: 3px; margin-right: 10px; vertical-align: middle; }
+  .sk-thumb { display: inline-block; width: 54px; height: 32px; border-radius: 5px; margin: -6px 12px -6px 0; vertical-align: middle; }
+  .sk-card { display: flex; flex-direction: column; gap: 12px; min-height: 150px; }
+  .skb.big { height: 18px; }
+  .sk-info .mi-body { gap: 16px; }
+  .sk-info .skb { height: 14px; } .sk-info .skb.big { height: 26px; }
+  #maps .tools select { visibility: hidden; }   /* the plain selects until they become the site's dropdowns */
   .hero-kick { margin: 0 0 12px; font-size: 12.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
   .hero-title { margin: 0; font-size: clamp(34px, 4vw, 56px); line-height: 1.02; font-weight: 800; letter-spacing: -.035em; color: #fff; text-wrap: balance; }
   .hero-intro { margin: 16px 0 0; max-width: 60ch; font-size: 16px; line-height: 1.55; color: #bdbdbd; }
@@ -1086,6 +1099,25 @@ document.querySelector("h1 a.home").addEventListener("click", e => {
   if (e.ctrlKey || e.metaKey || e.shiftKey || !M) return;
   e.preventDefault(); try { history.pushState(null, "", listHash()); } catch (e2) {} showTab("home"); scrollTo({top: 0, behavior: "smooth"}); });
 if (SET) document.title = `${SET[0].toUpperCase() + SET.slice(1)} · ${document.title}`;
+// skeleton screens while the data loads: grey rows and cards in the shape of each tab, replaced when it renders;
+// the tab that will open (a set's ranking, or the tab chosen in a set) is shown right away
+const skBar = (w, cls = "") => `<i class="skb ${cls}" style="width:${w}"></i>`;
+const skRows = (n, cells) => Array.from({length: n}, (_, i) => `<tr class="sk-row">${cells(i).map(c => `<td${c[1] ? ` class="${c[1]}"` : ""}>${c[0]}</td>`).join("")}</tr>`).join("");
+const skW = i => ["38%", "52%", "30%", "46%", "34%", "58%", "42%"][i % 7];
+const SK_TABLE = `<div class="wrap"><table class="ptable"><tbody>${skRows(8, i => [[`<span class="sk-flag"></span>${skBar(skW(i))}`], [skBar("60px"), "num"], [skBar("70px"), "num"], [skBar("50px"), "num"]])}</tbody></table></div>`;
+const SK_PAGE = `<div class="mapinfo sk-info"><div class="mi-img sk-img"></div><div class="mi-body">${skBar("34%")}${skBar("52%", "big")}${skBar("70%")}${skBar("46%")}</div></div>${SK_TABLE}`;
+(() => {
+  $("rankTable").innerHTML = `<tbody>${skRows(14, i => [[skBar("18px"), "num"], [`<span class="sk-flag"></span>${skBar(skW(i))}`], [skBar("70px"), "num"], [skBar("26px"), "num"], [skBar("26px"), "num"], [skBar("26px"), "num"], [skBar("90px"), "num"]])}</tbody>`;
+  $("campGrid").innerHTML = Array.from({length: 8}, () => `<div class="card sk-card">${skBar("46%", "big")}${skBar("80%")}${skBar("64%")}${skBar("72%")}</div>`).join("");
+  $("mapTable").innerHTML = `<tbody>${skRows(12, i => [[`<span class="sk-thumb"></span>${skBar("110px")}`], [`<span class="sk-flag"></span>${skBar(skW(i + 2))}`], [skBar("60px"), "num"], [skBar("70px"), "num"], [skBar("56px"), "num"], [skBar("120px")]])}</tbody>`;
+  $("countryTable").innerHTML = `<tbody>${skRows(14, i => [[skBar("18px"), "num"], [`<span class="sk-flag"></span>${skBar(skW(i + 4))}`], [skBar("60px"), "num"], [skBar("80px"), "num"], [skBar("70px"), "num"]])}</tbody>`;
+  $("statGrid").innerHTML = Array.from({length: 6}, () => `<div class="card sk-card">${skBar("50%", "big")}${skBar("90%")}${skBar("84%")}${skBar("88%")}${skBar("76%")}</div>`).join("");
+  let tab = SET ? "ranking" : null; try { if (!SET) tab = sessionStorage.getItem("openTab"); } catch (e) {}
+  if (tab && tab !== "home" && document.getElementById(tab) && !(location.hash && location.hash !== "#")) {
+    ["home", "ranking", "campaigns", "maps", "countries", "stats"].forEach(id => document.getElementById(id)?.classList.toggle("hidden", id !== tab));
+    if (!SET) document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
+  }
+})();
 Promise.all([DATA + "meta.json", DATA + "top.json"].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + " " + r.status); return r.json(); })))
   .then(([meta, top]) => { M = meta; TOP = top;
     M.maps.forEach(m => { if (m.ytAsWr && m.ytOld && !m.yt) { m.yt = m.ytOld[0]; m.ytStar = m.ytOld[1]; } });
@@ -2185,7 +2217,7 @@ function playerList(lim) {
 // the player's results on every map of one campaign, and their rank in that campaign
 async function playerCampaign(ci) {
   const r = playerRow, c = M.campaigns[ci];
-  $("playerBody").innerHTML = `${backBtn}${playerHead(r)}<h3 class="sub-h">${esc(c.name)}</h3><div class="muted">Loading …</div>`;
+  $("playerBody").innerHTML = `${backBtn}${playerHead(r)}<h3 class="sub-h">${esc(c.name)}</h3>${SK_TABLE}`;
   wireBack();
   let d;
   try { d = await loadCamp(ci); } catch (e) {
@@ -2241,7 +2273,7 @@ async function openCampaign(ci, k = -1, mapIdx = null, push = true) {
   const wasOpen = !$("campview").classList.contains("hidden") && $("campview").dataset.kind === "camp";
   showPage("camp");
   const back = `<button type="button" class="backlink">${backLabel()}</button>`;
-  if (!wasOpen) body0.innerHTML = `${back}<h2>${esc(c.name)}</h2><div class="muted">Loading …</div>`;
+  if (!wasOpen) body0.innerHTML = `${back}<h2>${esc(c.name)}</h2>${SK_PAGE}`;
   let d;
   try { d = await loadCamp(ci); } catch (e) { body0.innerHTML = `${back}<h2>${esc(c.name)}</h2><div class="muted">Could not load this campaign.</div>`; return; }
   if (seq !== campSeq) return;
