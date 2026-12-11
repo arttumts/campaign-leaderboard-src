@@ -1099,7 +1099,7 @@ function init() {
 
   const campOpts = M.campaigns.map((c, i) => `<option value="${i}">${esc(c.name)}</option>`).reverse().join("");
   $("mapCamp").innerHTML += campOpts;
-  $("mapCamp").value = String(M.campaigns.length - 1);
+  $("mapCamp").value = "all";                 // Maps tab opens on every campaign and every style
   const styleOpts = M.styles.map((st, i) => `<option value="${i}">${esc(st.name)} (${st.maps} maps)</option>`).join("");
   $("mapStyle").innerHTML += styleOpts;
   const styleDeco = v => v === "" ? "" : `<span class="dot" style="background:${styleColor(M.styles[v])}"></span>`;
