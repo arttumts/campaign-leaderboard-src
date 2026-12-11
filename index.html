@@ -447,6 +447,7 @@
   .mi-medals { display: flex; flex-wrap: wrap; gap: 8px; }
   .mi-medal { display: inline-flex; align-items: center; gap: 8px; padding: 3px 12px 3px 4px; border-radius: 999px; background: var(--panel2);
               border: 1px solid var(--line); font-size: 13.5px; font-variant-numeric: tabular-nums; color: var(--text); }
+  .mi-medal .mi-svgmed { width: 30px; height: 30px; flex: none; display: block; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .5)); }
   .mi-medal img { width: 30px; height: 30px; flex: none; display: block; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .5)); }
   .mi-medal span { color: var(--muted); font-size: 12px; font-weight: 500; }
   .mi-cnt { display: inline-flex; align-items: center; gap: 5px; }
@@ -1676,6 +1677,8 @@ function placeMenu(el, alignLeft) {
 // the ⋯ button that opens a map's menu (WR video, trackmania.io, TMX, copy IDs)
 const moreTd = m => `<td class="more-td"><button type="button" class="mapmore" data-mi="${M.maps.indexOf(m)}" aria-label="More for ${esc(m.name)}" aria-haspopup="menu"><svg width="16" height="4" viewBox="0 0 16 4" aria-hidden="true"><circle cx="2" cy="2" r="1.6"/><circle cx="8" cy="2" r="1.6"/><circle cx="14" cy="2" r="1.6"/></svg></button></td>`;
 // the map page's header card: picture, campaign and difficulty, WR, players, medals, upload date and links
+// placeholder medal for the top 1000 cut-off time (the #1000 time on the map)
+const TOP1000_MEDAL = `<svg class="mi-svgmed" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="t1kRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cfe3ff"/><stop offset=".5" stop-color="#6d9ee8"/><stop offset="1" stop-color="#2c5aa8"/></linearGradient><radialGradient id="t1kFace" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#5f9cf5"/><stop offset=".7" stop-color="#2459b8"/><stop offset="1" stop-color="#173c80"/></radialGradient></defs><circle cx="16" cy="16" r="15" fill="url(#t1kRim)"/><circle cx="16" cy="16" r="11.6" fill="url(#t1kFace)"/><text x="16" y="20" text-anchor="middle" font-size="10" font-weight="800" font-family="Inter,system-ui,sans-serif" fill="#eaf2ff">1K</text></svg>`;
 const PERSON_ICON = `<svg width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5" r="3" fill="currentColor"/><path d="M2.5 14.5c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6" fill="currentColor"/></svg>`;
 const DIFF = {white: "236, 236, 236", green: "72, 199, 96", blue: "64, 132, 240", red: "232, 64, 64", black: "14, 14, 14"};
 const mapDiff = m => { const no = +(/-\s*(\d+)\s*$/.exec(m.name)?.[1] || 0);
@@ -1703,7 +1706,7 @@ function mapInfoCard(m, list, hist, oldVid, P = {}) {
         <div><small>WR holder</small><b>${holder}</b></div>
         <div><small>Released</small><b>${up ? `<span class="when" data-tip="${up.toLocaleDateString("en-GB", {day: "numeric", month: "long", year: "numeric"})}">${timeAgo(up.getTime() / 1000)}</span>` : dash}</b></div>
       </div>
-      <div class="mi-medals">${m.ch ? `<a class="mi-medal ch" href="https://champion-medals.com/campaign/${encodeURIComponent(camp.toLowerCase().replace(/\s+/g, ""))}" target="_blank" rel="noopener"><img src="img/medals/champion.png" alt="Champion">${fmtTime(m.ch[0])}<i class="mi-div" aria-hidden="true"></i><span class="mi-cnt" aria-label="${fmt(m.ch[1])} players">${PERSON_ICON}${fmt(m.ch[1])}</span></a>` : ""}${medal("AT", m.at, "author")}${medal("Gold", med[0], "gold")}${medal("Silver", med[1], "silver")}${medal("Bronze", med[2], "bronze")}</div>
+      <div class="mi-medals">${m.ch ? `<a class="mi-medal ch" href="https://champion-medals.com/campaign/${encodeURIComponent(camp.toLowerCase().replace(/\s+/g, ""))}" target="_blank" rel="noopener"><img src="img/medals/champion.png" alt="Champion">${fmtTime(m.ch[0])}<i class="mi-div" aria-hidden="true"></i><span class="mi-cnt" aria-label="${fmt(m.ch[1])} players">${PERSON_ICON}${fmt(m.ch[1])}</span></a>` : ""}${m.cut ? `<span class="mi-medal">${TOP1000_MEDAL}${fmtTime(m.cut)}</span>` : ""}${medal("AT", m.at, "author")}${medal("Gold", med[0], "gold")}${medal("Silver", med[1], "silver")}${medal("Bronze", med[2], "bronze")}</div>
       <div class="mi-links">
         ${vid ? `<a class="mi-btn primary" href="https://www.youtube.com/watch?v=${encodeURIComponent(vid)}" target="_blank" rel="noopener">${PLAY_ICON}${m.yt ? "WR video" : `Older WR video (${fmtTime(m.ytOld[1])})`} ${ARROW_OUT}</a>` : ""}
         ${mapUrl(m) ? `<a class="mi-btn" href="${mapUrl(m)}" target="_blank" rel="noopener">trackmania.io ${ARROW_OUT}</a>` : ""}
