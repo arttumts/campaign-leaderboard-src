@@ -1,0 +1,39 @@
+{
+  "_comment": "WR videos added by hand. Key = map uid. 'video' + 'time' (ms): used only while that time is the map's WR. 'olderAsWr': true = show the newest older WR's video as this map's WR video, marked with *.",
+  "DLcN1MPPJRiLaySQiMBA4fIuO2k": {
+    "map": "Winter 2024 - 17",
+    "video": "Y4E_662s5_o",
+    "time": 39025
+  },
+  "jUJs8ecrovCoWIxd6hFiOiGJpe": {
+    "map": "Spring 2026 - 10",
+    "video": "9t8Zt4ijzyw",
+    "time": 26930,
+    "note": "cheated WR, still on the leaderboard"
+  },
+  "hQG6HJBR06Qb5ubCKKZ8E3fYvKe": {
+    "map": "Spring 2022 - 02",
+    "olderAsWr": true,
+    "note": "current WR driven on a short-lived 2022 patch (faster dirt), no video expected"
+  },
+  "hMvW5zTDT8fTHh505JJqWvr0c8g": {
+    "map": "Spring 2022 - 06",
+    "olderAsWr": true,
+    "note": "current WR driven on a short-lived 2022 patch (faster dirt), no video expected"
+  },
+  "ft7q4iMciSU1dsG9Qxybq5WiDN7": {
+    "map": "Summer 2022 - 03",
+    "olderAsWr": true,
+    "note": "current WR driven on a short-lived 2022 patch (faster dirt), no video expected"
+  },
+  "GedTru7J38vNCLwadgHhNRzr1Bc": {
+    "map": "Summer 2022 - 06",
+    "olderAsWr": true,
+    "note": "current WR driven on a short-lived 2022 patch (faster dirt), no video expected"
+  },
+  "hn_Dipe_CVlRpkfCDu3zUCDegw5": {
+    "map": "Summer 2022 - 10",
+    "olderAsWr": true,
+    "note": "current WR driven on a short-lived 2022 patch (faster dirt), no video expected"
+  }
+}

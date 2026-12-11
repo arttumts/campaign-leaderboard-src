@@ -1,0 +1,72 @@
+name: Deploy site
+
+# Publishes the site after a code change. Makes no requests to Nadeo: it rebuilds data/ from the state saved by
+# "Update points" (so a new data format goes live right away).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      published: ${{ steps.publish.outputs.published }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests numpy pillow
+      - name: Rebuild data from the saved state (no Nadeo requests)
+        env:
+          STATE_KEY: ${{ secrets.STATE_KEY }}
+          DEPTH: "10000"
+        run: |
+          if bash .github/state.sh get site-data.tar.gz; then rm -rf data; tar xzf site-data.tar.gz; rm site-data.tar.gz; else echo "No saved site data"; fi
+          if bash .github/state.sh get state.tar.gz; then tar xzf state.tar.gz; rm state.tar.gz; python rebuild.py; else echo "No saved state"; fi
+          [ -d data ] || { echo "No site data to deploy"; exit 1; }
+      - name: Build site
+        run: |
+          mkdir _site
+          cp -r index.html flags img data _site/
+          # small map thumbnails made by thumbs.py (kept in the saved state)
+          if [ -d state/thumbs ]; then mkdir -p _site/data/th; cp state/thumbs/*.jpg _site/data/th/ 2>/dev/null || true; fi
+          if [ -d state/thumbs-m ]; then mkdir -p _site/data/tm; cp state/thumbs-m/*.jpg _site/data/tm/ 2>/dev/null || true; fi
+      # with SITE_DEPLOY_KEY set, the site goes to the public site repo (this repo can be private);
+      # without it, GitHub Pages serves it from this repo as before
+      - name: Publish to the public site repo
+        id: publish
+        env:
+          SITE_DEPLOY_KEY: ${{ secrets.SITE_DEPLOY_KEY }}
+          SITE_REPO: ${{ vars.SITE_REPO }}
+        run: bash .github/publish-site.sh
+      - if: steps.publish.outputs.published != 'true'
+        uses: actions/configure-pages@v5
+      - if: steps.publish.outputs.published != 'true'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.published != 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

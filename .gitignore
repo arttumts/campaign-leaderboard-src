@@ -1,0 +1,5 @@
+state/
+__pycache__/
+_site/
+*.tar.gz
+data/

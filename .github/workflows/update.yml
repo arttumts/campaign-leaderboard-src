@@ -1,0 +1,135 @@
+name: Update points
+
+# Fetches leaderboards from Nadeo, rebuilds the data and deploys the site.
+#   daily  (every night except Sun→Mon): ranks 1-100 of every map + record dates + WR videos, ~700-800 requests, ~20 min,
+#                                        plus ranks 1001-10,000 of ~9 maps (90-day rotation, ~800 requests, ~20 min;
+#                                        the first fill does up to 90 maps a night, ~4 h, for about a week)
+#   weekly (Sun→Mon night):              ranks 1-1000 of every map + the same, ~6,500-7,500 requests, ~3 h
+#   "hourly" (every hour):               ranks 1-100 of the current campaign + record dates, ~25-50 requests
+# Times are UTC: 00:17 UTC = 02:17 Finnish winter time, 22:17 UTC Sunday = 00:17 Monday Finnish winter time.
+
+on:
+  schedule:
+    - cron: "17 0 * * 0,2-6"   # daily, every night except Monday's
+    - cron: "17 22 * * 0"      # weekly, Sunday 22:17 UTC
+    - cron: "7 * * * *"        # current campaign, every hour
+  workflow_dispatch:        # manual: Actions → Update points → Run workflow
+    inputs:
+      mode:
+        description: "hourly = top 100 of the current campaign, daily = top 100 of every map, weekly = top 1000 of every map, full = mixed (current campaign top 1000 + rotation), club tags only, or record dates + WR videos only"
+        type: choice
+        default: daily
+        options:
+          - daily
+          - weekly
+          - hourly
+          - full
+          - club-tags
+          - dates
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    outputs:
+      published: ${{ steps.publish.outputs.published }}
+    timeout-minutes: 340
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests numpy pillow
+
+      - name: Restore saved state
+        env:
+          STATE_KEY: ${{ secrets.STATE_KEY }}
+        run: |
+          if bash .github/state.sh get state.tar.gz; then tar xzf state.tar.gz; rm state.tar.gz; else echo "No saved state yet"; fi
+          # partial runs (club tags or WR history only) keep the previous "Last updated" time, which is in the saved site data
+          if [ "${{ inputs.mode }}" != "" ] && [ "${{ inputs.mode }}" != "full" ] && bash .github/state.sh get site-data.tar.gz; then rm -rf data; tar xzf site-data.tar.gz; rm site-data.tar.gz; fi
+
+      - name: Fetch and build
+        id: fetch
+        env:
+          NADEO_LOGIN: ${{ secrets.NADEO_LOGIN }}
+          NADEO_PASSWORD: ${{ secrets.NADEO_PASSWORD }}
+          UBI_EMAIL: ${{ secrets.UBI_EMAIL }}
+          UBI_PASSWORD: ${{ secrets.UBI_PASSWORD }}
+          TM_OAUTH_ID: ${{ secrets.TM_OAUTH_ID }}
+          TM_OAUTH_SECRET: ${{ secrets.TM_OAUTH_SECRET }}
+          NADEO_USER_AGENT: ${{ secrets.NADEO_USER_AGENT }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          MAX_REQUESTS: "12000"
+          DEPTH: "10000"             # ranks 1001-10,000 are fetched for the profile's Missing list; points still count the top 1000
+          REQUEST_DELAY: "1.5"
+          NAME_REQUESTS: "1000"
+          ONLY_TAGS: ${{ inputs.mode == 'club-tags' && '1' || '0' }}
+          TAGS_RETRY: ${{ inputs.mode == 'club-tags' && '1' || '0' }}   # a manual club-tags run tries again even after a refusal
+          ONLY_WR: ${{ inputs.mode == 'dates' && '1' || '0' }}
+          # scheduled runs: the Sunday-night cron is the weekly one, the other is daily
+          RANKS: ${{ (inputs.mode == 'weekly' || github.event.schedule == '17 22 * * 0') && 'all' || ((inputs.mode == 'daily' || github.event.schedule == '17 0 * * 0,2-6') && 'top100' || ((inputs.mode == 'hourly' || github.event.schedule == '7 * * * *') && 'current' || '')) }}
+        run: python fetch.py
+
+      - name: Map thumbnails
+        if: always()
+        continue-on-error: true
+        env:
+          NADEO_USER_AGENT: ${{ secrets.NADEO_USER_AGENT }}
+        run: "[ -d state ] && python thumbs.py || true"
+
+      - name: Save state and site data
+        if: always()
+        env:
+          STATE_KEY: ${{ secrets.STATE_KEY }}
+        run: |
+          [ -d state ] || exit 0
+          tar czf state.tar.gz state
+          bash .github/state.sh put state.tar.gz
+          if [ "${{ steps.fetch.outcome }}" = "success" ]; then
+            tar czf site-data.tar.gz data
+            bash .github/state.sh put site-data.tar.gz
+          fi
+
+      - name: Build site
+        run: |
+          mkdir _site
+          cp -r index.html flags img data _site/
+          # small map thumbnails made by thumbs.py (kept in the saved state)
+          if [ -d state/thumbs ]; then mkdir -p _site/data/th; cp state/thumbs/*.jpg _site/data/th/ 2>/dev/null || true; fi
+          if [ -d state/thumbs-m ]; then mkdir -p _site/data/tm; cp state/thumbs-m/*.jpg _site/data/tm/ 2>/dev/null || true; fi
+      # with SITE_DEPLOY_KEY set, the site goes to the public site repo (this repo can be private);
+      # without it, GitHub Pages serves it from this repo as before
+      - name: Publish to the public site repo
+        id: publish
+        env:
+          SITE_DEPLOY_KEY: ${{ secrets.SITE_DEPLOY_KEY }}
+          SITE_REPO: ${{ vars.SITE_REPO }}
+        run: bash .github/publish-site.sh
+      - if: steps.publish.outputs.published != 'true'
+        uses: actions/configure-pages@v5
+      - if: steps.publish.outputs.published != 'true'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: update
+    if: needs.update.outputs.published != 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
