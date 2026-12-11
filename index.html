@@ -103,6 +103,7 @@
                border-bottom: 2px solid transparent; margin-bottom: -1px; }
   nav button:hover { color: var(--text); }
   nav button.on { color: var(--strong); border-color: var(--strong); }
+  .ms-count { margin-left: auto; padding-left: 12px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
   #tabs .tabsep { width: 1px; align-self: center; height: 18px; margin: 0 6px; background: var(--line); }
   #tabs .settab { color: var(--idle); padding: 10px 14px; text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color .15s; }
   #tabs .settab:hover { color: var(--text); }
@@ -1109,7 +1110,7 @@ function init() {
     items: M.campaigns.map((c, i) => ({value: i, label: c.name})).reverse(),
     onChange: st => { if (st.set.size) MS.style.clear(); shown = 100; renderRanking(); }});
   MS.style = multiSelect($("styleMS"), {allLabel: "All styles", noun: "styles",
-    items: M.styles.map(st => ({value: st.id, label: st.name, deco: `<span class="dot" style="background:${styleColor(st)}"></span>`})),
+    items: M.styles.map(st => ({value: st.id, label: st.name, count: st.maps, deco: `<span class="dot" style="background:${styleColor(st)}"></span>`})),
     onChange: st => { if (st.set.size) MS.camp.clear(); shown = 100; renderRanking(); }});
   MS.country = multiSelect($("countryMS"), {allLabel: "All countries", noun: "countries", search: true, right: true, pinSelected: true,
     items: [...M.countries].sort((a, b) => a.name.localeCompare(b.name, "en"))
@@ -1278,7 +1279,7 @@ function multiSelect(host, {items, allLabel, noun, search = false, right = false
     if (q) shownItems.sort((a, b) => hitAlias(b) - hitAlias(a));
     const lastPin = pinned ? shownItems.findLastIndex(it => order.indexOf(it) < pinned) : -1;
     list.innerHTML = shownItems.length ? shownItems.map((it, i) => `<div role="option" aria-selected="${state.set.has(it.value)}"
-        class="dd-opt ms-opt${state.set.has(it.value) ? " sel" : ""}${i === active ? " act" : ""}${i === lastPin && i < shownItems.length - 1 ? " pin-end" : ""}" data-i="${i}"><span class="ms-box"></span>${it.deco ?? ""}${esc(it.label)}</div>`).join("")
+        class="dd-opt ms-opt${state.set.has(it.value) ? " sel" : ""}${i === active ? " act" : ""}${i === lastPin && i < shownItems.length - 1 ? " pin-end" : ""}" data-i="${i}"><span class="ms-box"></span>${it.deco ?? ""}${esc(it.label)}${it.count != null ? `<span class="ms-count">${it.count}</span>` : ""}</div>`).join("")
       : `<div class="dd-empty">No matches</div>`;
   };
   const changed = () => { label(); render(); onChange(state); };
