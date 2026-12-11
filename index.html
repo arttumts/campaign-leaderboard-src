@@ -103,6 +103,10 @@
                border-bottom: 2px solid transparent; margin-bottom: -1px; }
   nav button:hover { color: var(--text); }
   nav button.on { color: var(--strong); border-color: var(--strong); }
+  #tabs .tabsep { width: 1px; align-self: center; height: 18px; margin: 0 6px; background: var(--line); }
+  #tabs .settab { color: var(--idle); padding: 10px 14px; text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color .15s; }
+  #tabs .settab:hover { color: var(--text); }
+  #tabs .settab.on { color: var(--accent); }
   .tools { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
   input, select { background: var(--panel2); border: 1px solid transparent; color: var(--text);
                   padding: 8px 10px; border-radius: 8px; font: inherit; }
@@ -796,9 +800,6 @@
 <header>
   <div class="toprow">
     <h1><a class="home" href="./" title="Front page">NADEO <span>CAMPAIGN POINTS</span></a> <em class="beta" title="This site is in beta: numbers and features may still change">BETA</em></h1>
-    <nav class="sets" id="sets" aria-label="Campaign set">
-      <a href="./" data-set="">Seasonal</a><a href="?set=discovery" data-set="discovery">Discovery</a><a href="?set=training" data-set="training">Training</a>
-    </nav>
   </div>
   <div class="infobar" id="infobar"></div>
   <nav id="tabs">
@@ -808,6 +809,8 @@
     <button data-tab="maps">Maps</button>
     <button data-tab="countries">Countries</button>
     <button data-tab="stats">Stats</button>
+    <span class="tabsep" aria-hidden="true"></span>
+    <a class="settab" href="./" data-set="">Seasonal</a><a class="settab" href="?set=discovery" data-set="discovery">Discovery</a><a class="settab" href="?set=training" data-set="training">Training</a>
   </nav>
 </header>
 <main>
@@ -1052,25 +1055,18 @@ const ago = d => d == null ? "–" : d < 1 ? `${Math.max(1, Math.round(d * 24))}
 const SETS = {"": "Every official seasonal campaign, combined", discovery: "Snow, Rally and Desert Discovery, combined", training: "The 25 Training maps"};
 const SET = (k => k in SETS ? k : "")(new URLSearchParams(location.search).get("set") || "");
 const DATA = SET ? `data/x/${SET}/` : "data/";
-document.querySelectorAll("#sets a").forEach(a => a.classList.toggle("on", a.dataset.set === SET));
-// set switch: a highlight slides to the clicked set and the page fades out, then the other set loads (and fades in)
+// Discovery and Training are tabs after Stats (and Seasonal next to them while one of those is open);
+// switching fades the page out, then the other set loads and fades in
+document.querySelectorAll("#tabs .settab").forEach(a => { a.classList.toggle("on", a.dataset.set === SET); if (a.dataset.set === "" && !SET) a.remove(); });
 (() => {
-  const nav = $("sets"), ind = document.createElement("span");
-  ind.className = "ind"; nav.prepend(ind);
-  const place = a => { ind.style.width = a.offsetWidth + "px"; ind.style.transform = `translateX(${a.offsetLeft}px)`; };
-  place(nav.querySelector("a.on"));
-  document.fonts?.ready.then(() => place(nav.querySelector("a.on")));
   try { if (sessionStorage.getItem("setSwitch")) { sessionStorage.removeItem("setSwitch"); document.body.classList.add("arriving"); } } catch (e) {}
-  nav.querySelectorAll("a").forEach(a => a.onclick = e => {
+  document.querySelectorAll("#tabs .settab").forEach(a => a.onclick = e => {
     if (a.classList.contains("on") || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
     e.preventDefault();
-    ind.classList.add("anim"); place(a);
-    nav.querySelectorAll("a").forEach(x => x.classList.toggle("on", x === a));
     document.body.classList.add("leaving");
     try { sessionStorage.setItem("setSwitch", "1"); } catch (e2) {}
-    setTimeout(() => { location.href = a.href; }, 280); });
-  addEventListener("pageshow", e => { if (e.persisted) { document.body.classList.remove("leaving"); ind.classList.remove("anim");
-    nav.querySelectorAll("a").forEach(x => x.classList.toggle("on", x.dataset.set === SET)); place(nav.querySelector("a.on")); } });
+    setTimeout(() => { location.href = a.href; }, 220); });
+  addEventListener("pageshow", e => { if (e.persisted) document.body.classList.remove("leaving"); });
 })();
 document.querySelector("h1 a.home").href = SET ? `?set=${SET}` : "./";
 document.querySelector("h1 a.home").addEventListener("click", e => {
