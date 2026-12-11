@@ -465,7 +465,9 @@
   .mi-medal .mi-svgmed { width: 30px; height: 30px; flex: none; display: block; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .5)); }
   .mi-medal img { width: 30px; height: 30px; flex: none; display: block; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .5)); }
   .mi-medal span { color: var(--muted); font-size: 12px; font-weight: 500; }
-  .mi-medal .mi-lab { color: var(--muted); font-size: 12px; font-weight: 500; margin-left: -2px; }
+  .mi-medal .mi-q { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin-left: -2px; border-radius: 50%;
+                    border: 1px solid rgba(255, 255, 255, .22); color: var(--muted); font-size: 10.5px; font-weight: 700; line-height: 1; cursor: help; outline: none; }
+  .mi-medal .mi-q:hover, .mi-medal .mi-q:focus-visible { color: var(--text); border-color: rgba(255, 255, 255, .5); }
   .mi-cnt { display: inline-flex; align-items: center; gap: 5px; }
   .mi-medal .mi-cnt { font-size: 13.5px; line-height: 1; }
   .mi-cnt svg { width: 15px; height: 15px; display: block; transform: translateY(-2px); }
@@ -1722,7 +1724,7 @@ function mapInfoCard(m, list, hist, oldVid, P = {}) {
         <div><small>WR holder</small><b>${holder}</b></div>
         <div><small>Released</small><b>${up ? `<span class="when" data-tip="${up.toLocaleDateString("en-GB", {day: "numeric", month: "long", year: "numeric"})}">${timeAgo(up.getTime() / 1000)}</span>` : dash}</b></div>
       </div>
-      <div class="mi-medals">${m.ch ? `<a class="mi-medal ch" href="https://champion-medals.com/campaign/${encodeURIComponent(camp.toLowerCase().replace(/\s+/g, ""))}" target="_blank" rel="noopener"><img src="img/medals/champion.png" alt="Champion">${fmtTime(m.ch[0])}<i class="mi-div" aria-hidden="true"></i><span class="mi-cnt" aria-label="${fmt(m.ch[1])} players">${PERSON_ICON}${fmt(m.ch[1])}</span></a>` : ""}${m.cut ? `<span class="mi-medal">${TOP1000_MEDAL}${fmtTime(m.cut)}<span class="mi-lab">to reach top ${fmt(M.depth)}</span></span>` : ""}${medal("AT", m.at, "author")}${med[0] ? `<span class="mi-medal mstack" tabindex="0" aria-label="Gold ${fmtTime(med[0])}, silver ${fmtTime(med[1])}, bronze ${fmtTime(med[2])}">${
+      <div class="mi-medals">${m.ch ? `<a class="mi-medal ch" href="https://champion-medals.com/campaign/${encodeURIComponent(camp.toLowerCase().replace(/\s+/g, ""))}" target="_blank" rel="noopener"><img src="img/medals/champion.png" alt="Champion">${fmtTime(m.ch[0])}<i class="mi-div" aria-hidden="true"></i><span class="mi-cnt" aria-label="${fmt(m.ch[1])} players">${PERSON_ICON}${fmt(m.ch[1])}</span></a>` : ""}${m.cut ? `<span class="mi-medal">${TOP1000_MEDAL}${fmtTime(m.cut)}<span class="mi-q" tabindex="0" data-tip="The #${fmt(M.depth)} time: drive this or faster to get into the top ${fmt(M.depth)}" aria-label="The #${fmt(M.depth)} time: drive this or faster to get into the top ${fmt(M.depth)}">?</span></span>` : ""}${medal("AT", m.at, "author")}${med[0] ? `<span class="mi-medal mstack" tabindex="0" aria-label="Gold ${fmtTime(med[0])}, silver ${fmtTime(med[1])}, bronze ${fmtTime(med[2])}">${
           [["gold", med[0]], ["silver", med[1]], ["bronze", med[2]]].filter(x => x[1]).map(([k, t]) => `<span class="ms-i"><img src="img/medals/${k}.png" alt=""><span class="ms-t">${fmtTime(t)}</span></span>`).join("")}</span>` : ""}</div>
       <div class="mi-links">
         ${vid ? `<a class="mi-btn primary" href="https://www.youtube.com/watch?v=${encodeURIComponent(vid)}" target="_blank" rel="noopener">${PLAY_ICON}${m.yt ? "WR video" : `Older WR video (${fmtTime(m.ytOld[1])})`} ${ARROW_OUT}</a>` : ""}
