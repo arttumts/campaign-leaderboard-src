@@ -1060,6 +1060,8 @@ const DATA = SET ? `data/x/${SET}/` : "data/";
 document.querySelectorAll("#tabs .settab").forEach(a => { a.classList.toggle("on", a.dataset.set === SET); if (a.dataset.set === "" && !SET) a.remove(); });
 // in Discovery and Training only the ranking is shown (no Home, Campaigns, Maps … tabs for now)
 if (SET) document.querySelectorAll("#tabs [data-tab], #tabs .tabsep").forEach(el => el.remove());
+// Training is one campaign: no campaign or style filters
+if (SET === "training") ["campMS", "styleMS"].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = "none"; });
 (() => {
   try { if (sessionStorage.getItem("setSwitch")) { sessionStorage.removeItem("setSwitch"); document.body.classList.add("arriving"); } } catch (e) {}
   document.querySelectorAll("#tabs .settab").forEach(a => a.onclick = e => {
