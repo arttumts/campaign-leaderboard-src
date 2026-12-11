@@ -662,6 +662,7 @@
   .rc-time { display: block; font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.01em; color: var(--strong); line-height: 1.25; }
   .rc-gap { display: block; font-size: 12.5px; font-variant-numeric: tabular-nums; color: #e07b7b; margin-top: 2px; }
   .rc-gap.new { color: var(--muted); }
+  .rc-gap.imp { color: #6fa8ff; }
   @media (max-width: 640px) { .reel { height: 320px; --rw: 290px; } .rc-time { font-size: 15px; } .rc-map { font-size: 15px; } }
   @media (prefers-reduced-motion: reduce) { .rc { transition: opacity .3s; } }
   /* grey placeholder cards in the reel's places until the data has loaded */
@@ -1425,7 +1426,9 @@ function renderHome() {
       <span class="rc-img"><span class="rc-rank ${med}">${x.wr ? "WR" : "#" + x.p}</span><span class="rc-when">${wrWhen(x.ts, x.kind)}</span>
         <img alt="" decoding="async" src="data/tm/${m.mid}.jpg" data-alt="data/th/${m.mid}.jpg ${thumbUrl(m)}" onerror="thumbFail(this)"></span>
       <span class="rc-body"><span class="rc-l"><span class="rc-map"><span>${esc(m.name)}</span></span><span class="rc-who">${flag(x.code)}${esc(x.name)}</span></span>
-          <span class="rc-t"><span class="rc-time">${fmtTime(x.t)}</span>${gap > 0 ? `<span class="rc-gap">+${(gap / 1000).toFixed(3)}</span>` : `<span class="rc-gap new">–</span>`}</span></span></button>`; });
+          <span class="rc-t"><span class="rc-time">${fmtTime(x.t)}</span>${gap > 0 ? `<span class="rc-gap">+${(gap / 1000).toFixed(3)}</span>`
+            : x.wr && x.t === m.wrTime && m.wrPrev > x.t ? `<span class="rc-gap imp" data-tip="Improvement on the previous WR (${fmtTime(m.wrPrev)})">−${((m.wrPrev - x.t) / 1000).toFixed(3)}</span>`
+            : `<span class="rc-gap new">–</span>`}</span></span></button>`; });
   // current campaign standings (and the facts) need top.json: before it has arrived they are skeletons
   const early = !TOP;
   const lead = early ? [] : [...TOP].filter(r => r[R.camp][cur] > 0).sort((a, b) => b[R.camp][cur] - a[R.camp][cur]).slice(0, 50);

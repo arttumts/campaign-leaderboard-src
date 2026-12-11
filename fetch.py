@@ -660,6 +660,12 @@ def build(campaigns, map_states, account_ids, account_zones, countries, names, g
         if h and (h[-1][1], h[-1][2]) == (aid, score):
             return [int(h[-1][0]), h[-1][3] if len(h[-1]) > 3 else 0]
         return [int(seen), 1]
+    def wr_prev(uid, score):
+        """time of the WR before the current one (from the WR history), or None"""
+        h = wrhist_all.get(uid) or []
+        if len(h) >= 2 and h[-1][2] == score and h[-2][2] > score:
+            return int(h[-2][2])
+        return None
     map_entries = []          # per site map: (account idx, position, time) arrays, for the player and campaign views
     deep_entries = []         # per site map: (account idx, position, time) of ranks below SCORE_DEPTH
     map_uids = []             # per site map: its uid
@@ -714,6 +720,7 @@ def build(campaigns, map_states, account_ids, account_zones, countries, names, g
                              "tmx": tm.get("id"), "tags": tm.get("tags", []),
                              "wr": account_ids[wr[0]] if wr else None, "wrTime": wr[2] if wr else None,
                              "wrDate": wr_date(m["uid"], account_ids[wr[0]], wr[2], st["A"]["t"]) if wr else None,
+                             "wrPrev": wr_prev(m["uid"], wr[2]) if wr else None,     # the previous WR's time, if known
                              "yt": match_video(videos, real or m["name"], wr[2]) if wr and videos else None})
             man = MANUAL_VIDEOS.get(m["uid"])
             if wr and man and man.get("time") == wr[2]:          # a video added by hand (e.g. not in the channel's uploads list)
