@@ -1058,6 +1058,10 @@ const SET = (k => k in SETS ? k : "")(new URLSearchParams(location.search).get("
 const DATA = SET ? `data/x/${SET}/` : "data/";
 // Discovery and Training are tabs after Stats (and Seasonal next to them while one of those is open);
 // switching fades the page out, then the other set loads and fades in
+// the grey reel placeholders are for the front page only: not in Discovery / Training, nor when a link or a tab
+// switch opens another page first
+(() => { let tab = null; try { tab = sessionStorage.getItem("openTab"); } catch (e) {}
+  if (SET || (location.hash && location.hash !== "#") || (tab && tab !== "home")) $("home").innerHTML = ""; })();
 // the tab row stays the same everywhere: in Discovery / Training the seasonal tabs lead back to the seasonal site
 document.querySelectorAll("#tabs .settab").forEach(a => { a.classList.toggle("on", a.dataset.set === SET); if (a.dataset.set === "") a.remove(); });
 if (SET) document.querySelectorAll("#tabs button.on").forEach(b => b.classList.remove("on"));
