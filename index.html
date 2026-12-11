@@ -106,7 +106,7 @@
   #tabs .tabsep { width: 1px; align-self: center; height: 18px; margin: 0 6px; background: var(--line); }
   #tabs .settab { color: var(--idle); padding: 10px 14px; text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color .15s; }
   #tabs .settab:hover { color: var(--text); }
-  #tabs .settab.on { color: var(--accent); }
+  #tabs .settab.on { color: var(--strong); border-bottom-color: var(--strong); }
   .tools { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
   input, select { background: var(--panel2); border: 1px solid transparent; color: var(--text);
                   padding: 8px 10px; border-radius: 8px; font: inherit; }
@@ -1058,6 +1058,8 @@ const DATA = SET ? `data/x/${SET}/` : "data/";
 // Discovery and Training are tabs after Stats (and Seasonal next to them while one of those is open);
 // switching fades the page out, then the other set loads and fades in
 document.querySelectorAll("#tabs .settab").forEach(a => { a.classList.toggle("on", a.dataset.set === SET); if (a.dataset.set === "" && !SET) a.remove(); });
+// in Discovery and Training only the ranking is shown (no Home, Campaigns, Maps … tabs for now)
+if (SET) document.querySelectorAll("#tabs [data-tab], #tabs .tabsep").forEach(el => el.remove());
 (() => {
   try { if (sessionStorage.getItem("setSwitch")) { sessionStorage.removeItem("setSwitch"); document.body.classList.add("arriving"); } } catch (e) {}
   document.querySelectorAll("#tabs .settab").forEach(a => a.onclick = e => {
@@ -1129,13 +1131,14 @@ function init() {
   if (params.get("country")) MS.country.set(params.get("country").split(",").filter(c => M.countries.some(x => x.code === c)));
   loadCountry();
   renderMaps(); renderCountries(); renderHome();
-  routeHash();
+  if (!routeHash() && SET) showTab("ranking");
 }
 
 // tabs, and the campaign page that takes the place of the tab content
 const TABS = ["home", "ranking", "campaigns", "maps", "countries", "stats"];
 let lastTab = "home";
 function showTab(tab) {
+  if (SET) tab = "ranking";          // Discovery and Training show only their ranking for now
   lastTab = tab;
   // one country filter, shared by Ranking, Campaigns, Maps and Stats: it moves to whichever of them is shown
   const slot = {ranking: "rankCountrySlot", campaigns: "campCountrySlot", maps: "mapCountrySlot", stats: "statsCountrySlot"}[tab];
@@ -1145,7 +1148,7 @@ function showTab(tab) {
   $("campview").classList.add("hidden");
 }
 // pages that take the place of the tab content: "camp" (campaign), "pf" (filtered player), "player" (player profile)
-const backLabel = () => `← ${$("tabs").querySelector(`[data-tab="${lastTab}"]`).textContent}`;
+const backLabel = () => `← ${$("tabs").querySelector(`[data-tab="${lastTab}"]`)?.textContent ?? "Ranking"}`;
 function showPage(kind) {
   document.querySelectorAll("dialog[open]").forEach(dl => dl.close());
   TABS.forEach(id => $(id).classList.add("hidden"));
