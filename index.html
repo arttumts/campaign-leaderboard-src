@@ -468,6 +468,8 @@
   .mi-medal .mi-q { display: inline-flex; width: 16px; height: 16px; margin-left: -2px; color: var(--muted); cursor: help; outline: none; translate: 0 -.5px; }
   .mi-medal .mi-q svg { width: 16px; height: 16px; display: block; }
   .mi-medal .mi-q:hover, .mi-medal .mi-q:focus-visible { color: var(--text); }
+  .reltog { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-decoration: underline dotted rgba(255, 255, 255, .3); text-underline-offset: 4px; }
+  .reltog:hover { text-decoration-color: rgba(255, 255, 255, .7); }
   .mi-cnt { display: inline-flex; align-items: center; gap: 5px; }
   .mi-medal .mi-cnt { font-size: 13.5px; line-height: 1; }
   .mi-cnt svg { width: 15px; height: 15px; display: block; transform: translateY(-2px); }
@@ -1722,7 +1724,8 @@ function mapInfoCard(m, list, hist, oldVid, P = {}) {
       <div class="mi-stats">
         <div><small>World record</small><b class="r1">${wr ? fmtTime(wr[1]) : m.wrTime ? fmtTime(m.wrTime) : dash}</b></div>
         <div><small>WR holder</small><b>${holder}</b></div>
-        <div><small>Released</small><b>${up ? `<span class="when" data-tip="${up.toLocaleDateString("en-GB", {day: "numeric", month: "long", year: "numeric"})}">${timeAgo(up.getTime() / 1000)}</span>` : dash}</b></div>
+        <div><small>Released</small><b>${up ? (() => { const ago = timeAgo(up.getTime() / 1000), date = up.toLocaleDateString("en-GB", {day: "numeric", month: "long", year: "numeric"});
+          return `<button type="button" class="reltog" data-ago="${ago}" data-date="${date}" aria-label="Released ${date}: click to switch between date and time since">${relDate ? date : ago}</button>`; })() : dash}</b></div>
       </div>
       <div class="mi-medals">${m.ch ? `<a class="mi-medal ch" href="https://champion-medals.com/campaign/${encodeURIComponent(camp.toLowerCase().replace(/\s+/g, ""))}" target="_blank" rel="noopener"><img src="img/medals/champion.png" alt="Champion">${fmtTime(m.ch[0])}<i class="mi-div" aria-hidden="true"></i><span class="mi-cnt" aria-label="${fmt(m.ch[1])} players">${PERSON_ICON}${fmt(m.ch[1])}</span></a>` : ""}${m.cut ? `<span class="mi-medal">${TOP1000_MEDAL}${fmtTime(m.cut)}<span class="mi-q" tabindex="0" data-tip="The #${fmt(M.depth)} time: drive this or faster to get into the top ${fmt(M.depth)}" aria-label="The #${fmt(M.depth)} time: drive this or faster to get into the top ${fmt(M.depth)}"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7.25" fill="none" stroke="currentColor" stroke-opacity=".45"/><path d="M6.1 6.3a1.95 1.95 0 1 1 2.7 1.8c-.5.22-.8.6-.8 1.1v.45" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="11.5" r=".95" fill="currentColor"/></svg></span></span>` : ""}${medal("AT", m.at, "author")}${med[0] ? `<span class="mi-medal mstack" tabindex="0" aria-label="Gold ${fmtTime(med[0])}, silver ${fmtTime(med[1])}, bronze ${fmtTime(med[2])}">${
           [["gold", med[0]], ["silver", med[1]], ["bronze", med[2]]].filter(x => x[1]).map(([k, t]) => `<span class="ms-i"><img src="img/medals/${k}.png" alt=""><span class="ms-t">${fmtTime(t)}</span></span>`).join("")}</span>` : ""}</div>
@@ -1736,6 +1739,14 @@ function mapInfoCard(m, list, hist, oldVid, P = {}) {
     </div>
   </div>`;
 }
+// Released: "x years ago" or the date, switched by clicking it (remembered in this browser)
+let relDate = false;
+try { relDate = localStorage.getItem("relDate") === "1"; } catch (e) {}
+document.addEventListener("click", e => {
+  const t = e.target.closest(".reltog"); if (!t) return;
+  relDate = !relDate; try { localStorage.setItem("relDate", relDate ? "1" : "0"); } catch (e2) {}
+  document.querySelectorAll(".reltog").forEach(x => x.textContent = relDate ? x.dataset.date : x.dataset.ago);
+});
 document.addEventListener("click", e => {
   const v = e.target.closest(".mapinfo [data-vid]");
   if (v) { const m = M.maps.find(x => x.yt === v.dataset.vid || x.ytOld?.[0] === v.dataset.vid); openVideo(v.dataset.vid, m ? m.name : ""); return; }
