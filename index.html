@@ -441,13 +441,15 @@
   .mi-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px 22px; }
   .mi-stats div { min-width: 0; }
   .campinfo .mi-img img { object-position: right center; }
-  .ci-top { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
-  .ci-top > div { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 8px; align-items: center;
-                  padding: 8px 10px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--line); min-width: 0; }
-  .ci-r { grid-row: span 2; font-weight: 800; font-size: 15px; min-width: 14px; text-align: center; }
+  .mapinfo.campinfo { grid-template-columns: minmax(0, 360px) minmax(0, 1fr) minmax(0, 290px); }
+  .ci-top { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; align-self: center; }
+  .ci-top li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; column-gap: 10px; align-items: center;
+               padding: 7px 12px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--line); min-width: 0; }
+  .ci-r { font-weight: 800; font-size: 14px; text-align: center; }
   .ci-p { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; }
-  .ci-pts { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-  @media (max-width: 1000px) { .ci-top { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .ci-pts { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  @media (max-width: 1100px) { .mapinfo.campinfo { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); } .ci-top { grid-column: 1 / -1; } }
+  @media (max-width: 760px) { .mapinfo.campinfo { grid-template-columns: 1fr; } }
   .mi-stats small { display: block; color: var(--muted); font-size: 12px; font-weight: 500; margin-bottom: 2px; }
   .mi-stats b { display: block; color: var(--strong); font-size: 16px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mi-stats b .flagimg, .mi-stats b img { vertical-align: -2px; }
@@ -1735,19 +1737,18 @@ function campInfoCard(ci, d, person) {
   return `<div class="mapinfo campinfo">
     <div class="mi-img"><img alt="" decoding="async" src="${(SEASON_ART[seasonOf(ci)] ?? SEASON_ART.fall).src}"></div>
     <div class="mi-body">
-      <div class="mi-kicker" style="--dc:${sc}"><i></i>Official campaign · ${n} maps</div>
+      <div class="mi-kicker" style="--dc:${sc}"><i></i>Official campaign · ${n} maps${d.np ? ` · ${fmt(d.np)} players with points` : ""}</div>
       <h3 class="mi-name">${esc(c.name)}</h3>
       <div class="mi-stats">
         <div><small>Released</small><b>${up ? relBtn(up) : dash}</b></div>
         <div><small>Most WRs</small><b>${most ? `${nameLink(most[0])} <span class="muted" style="font-weight:500">· ${most[1]}</span>` : dash}</b></div>
-        <div><small>Players with points</small><b>${d.np ? fmt(d.np) : dash}</b></div>
       </div>
-      ${top5.length ? `<div class="ci-top">${top5.map(([wr, pts, cr]) => `<div><span class="ci-r ${rkc(cr)}">${cr}</span><span class="ci-p">${person(wr)}</span><span class="ci-pts">${fmt(pts)}</span></div>`).join("")}</div>` : ""}
       <div class="mi-links">
         ${yt ? `<a class="mi-btn primary" href="${yt}" target="_blank" rel="noopener">${PLAY_ICON}WR comparison ${ARROW_OUT}</a>` : ""}
         ${c.id ? `<a class="mi-btn" href="https://trackmania.io/#/campaigns/seasonal/${encodeURIComponent(c.id)}" target="_blank" rel="noopener">trackmania.io ${ARROW_OUT}</a>` : ""}
       </div>
     </div>
+    ${top5.length ? `<ol class="ci-top">${top5.map(([wr, pts, cr]) => `<li><span class="ci-r ${rkc(cr)}">${cr}</span><span class="ci-p">${person(wr)}</span><span class="ci-pts">${fmt(pts)}</span></li>`).join("")}</ol>` : ""}
   </div>`;
 }
 function mapInfoCard(m, list, hist, oldVid, P = {}) {
