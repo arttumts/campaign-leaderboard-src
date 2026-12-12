@@ -1456,9 +1456,9 @@ function renderHome() {
   const rest = `
     <div class="home-grid">
       ${wrList ? `<div class="card hcard"><h3>Latest ${cname} WRs</h3><div class="hs-box"><div class="hs-scroll"><ul class="hlist">${wrList}</ul></div></div></div>` : ""}
-      ${oldList ? `<div class="card hcard"><h3>${single ? "New top 10 times" : "New top 10s in older campaigns"}</h3><div class="hs-box"><div class="hs-scroll"><ul class="hlist">${oldList}</ul></div></div></div>` : ""}
       ${early && !single ? `<div class="card hcard"><h3>${cname} standings</h3><div class="hs-box"><div class="hs-scroll">${skList(9)}</div></div></div>`
         : standings && !single ? `<div class="card hcard"><h3>${cname} standings</h3><div class="hs-box"><div class="hs-scroll"><ol class="hstand">${standings}</ol></div></div></div>` : ""}
+      ${oldList ? `<div class="card hcard"><h3>${single ? "New top 10 times" : "New top 10s in older campaigns"}</h3><div class="hs-box"><div class="hs-scroll"><ul class="hlist">${oldList}</ul></div></div></div>` : ""}
     </div>
     <div class="card hcard hstats"><h3>Stats</h3>
     <div class="facts-grid">${early ? Array.from({length: 6}, () => `<div class="hfact sk-card">${skBar("40%")}${skBar("56%", "big")}${skBar("80%")}</div>`).join("")
