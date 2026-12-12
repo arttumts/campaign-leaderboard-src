@@ -2129,13 +2129,15 @@ function playerMain() {
     maps: i => countMaps(r, per[i][2]) / (per[i][2].length || 1)};
   shownT.forEach(j => sortVal["t" + j] = i => tierN[i][j] || 0);
   const sv = sortVal[pcSort.k] || sortVal.camp;
-  const campOrder = M.campaigns.map((_, i) => i).sort((a, b) => (sv(a) - sv(b)) * pcSort.dir || b - a);
+  // campaigns without points stay at the bottom whichever way a column is sorted
+  const campOrder = M.campaigns.map((_, i) => i).sort((a, b) => pcSort.k !== "camp" && !camp[a] !== !camp[b] ? (camp[a] ? -1 : 1)
+    : (sv(a) - sv(b)) * pcSort.dir || b - a);
   const campTable = `<h3 class="sub-h" id="pcamps">Campaigns</h3><div class="wrap"><table class="ptable pcamps">
     <colgroup><col><col><col><col><col><col><col></colgroup>
     <thead><tr>${[["camp", "Campaign", ""], ["rank", "Rank", "num"], ["pts", "Points", "num"], ...shownT.map(j => ["t" + j, TIERS[j][1], "num"]), ["maps", "Maps", "num"]]
       .map(([k, l, cls]) => `<th class="${cls} sortable${pcSort.k === k ? " sorted" + (pcSort.dir > 0 ? " asc" : "") : ""}" data-pk="${k}">${l}</th>`).join("")}</tr></thead>
     <tbody>${campOrder.map(i => { const c = M.campaigns[i], cr = r[R.cranks]?.[i] ?? 0, mis = per[i][2];
-      return `<tr${camp[i] ? ` class="click" data-view="camp:${i}"` : ""}><td><span class="mthumb cgrad season-${seasonOf(i)}"></span>${esc(c.name)}</td>
+      return `<tr class="click" data-view="camp:${i}"><td><span class="mthumb cgrad season-${seasonOf(i)}"></span>${esc(c.name)}</td>
         <td class="num ${rkc(cr)}">${cr ? "#" + fmt(cr) : dash}</td>
         <td class="num">${camp[i] ? fmt(camp[i]) : dash}</td>${shownT.map(j => `<td class="num">${tierN[i][j] || dash}</td>`).join("")}
         <td class="num muted">${countMaps(r, mis)}/${mis.length}</td></tr>`; }).join("")}</tbody></table></div>`;
