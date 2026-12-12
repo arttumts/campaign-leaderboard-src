@@ -525,10 +525,14 @@
   /* profile tables: the name column takes 30%, the number columns share the rest evenly */
   .pcamps { table-layout: fixed; } .pcamps col:first-child { width: 30%; } .pcamps col + col { width: 11.66%; }
   .pstyles { display: flex; flex-wrap: wrap; gap: 6px; }
-  #statGrid .card h3 { position: relative; padding-right: 74px; }
+  #statGrid .card h3 { position: relative; padding-right: 100px; }
   .viewall { position: absolute; right: 0; top: 1px; background: none; border: 0; padding: 0; color: var(--muted); font: inherit; font-size: 12px;
              font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
   .viewall:hover { color: var(--accent); }
+  #statGrid .card h3 .viewall { right: 26px; }
+  .st-q { position: absolute; right: 0; top: 0; width: 16px; height: 16px; color: var(--muted); cursor: help; outline: none; }
+  .st-q svg { width: 16px; height: 16px; display: block; }
+  .st-q:hover, .st-q:focus-visible { color: var(--text); }
   .statfull { table-layout: fixed; } .statfull .c-n { width: 60px; } .statfull .c-v { width: 190px; }
   .backlink { background: none; border: 0; padding: 4px 0; margin: 2px 0 10px; color: var(--muted); font: inherit; font-size: 13.5px; cursor: pointer; }
   .backlink:hover { color: var(--text); }
@@ -2374,6 +2378,7 @@ async function playerCampaign(ci) {
   $("playerBody").querySelectorAll(".pcampinfo .ci-top li[data-prank]:not(.me)").forEach(li => li.onclick = () => { const x = rowByRank(+li.dataset.prank); if (x) openPlayer(x, true); });
 }
 
+const QMARK = `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7.25" fill="none" stroke="currentColor" stroke-opacity=".45"/><path d="M6.1 6.3a1.95 1.95 0 1 1 2.7 1.8c-.5.22-.8.6-.8 1.1v.45" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="11.5" r=".95" fill="currentColor"/></svg>`;
 const INFO = `<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v4M8 4.8v.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`;
 function renderCampaigns() {
   const cst = MS.country?.state, cn = cst?.set.size || 0;
@@ -2632,17 +2637,17 @@ function renderStats() {
   const tot = rows.map(styleTotals);
   // id, title, subtitle, value column name, items [{r, v (shown value), x (extra text after the name)}]
   STATS = [
-    {id: "wr", title: "Most world records", col: "WRs", items: top("wr").map(r => ({r, v: r[R.wr]}))},
-    {id: "t10", title: "Most top 10 times", col: "Top 10", items: top("t10").map(r => ({r, v: r[R.t10]}))},
-    {id: "t100", title: "Most top 100 times", col: "Top 100", items: top("t100").map(r => ({r, v: r[R.t100]}))},
-    {id: "completion", title: "Highest completion", col: "Completion", items: top("maps").map(r => ({r, v: `${pct(r)}% · ${r[R.maps]}/${M.maps.length}`}))},
+    {id: "wr", title: "Most world records", info: `World records held right now on the ${fmt(M.maps.length)} official campaign maps`, col: "WRs", items: top("wr").map(r => ({r, v: r[R.wr]}))},
+    {id: "t10", title: "Most top 10 times", info: "Times in the top 10 right now, counted over all official campaign maps", col: "Top 10", items: top("t10").map(r => ({r, v: r[R.t10]}))},
+    {id: "t100", title: "Most top 100 times", info: "Times in the top 100 right now, counted over all official campaign maps", col: "Top 100", items: top("t100").map(r => ({r, v: r[R.t100]}))},
+    {id: "completion", title: "Highest completion", info: `Share of the ${fmt(M.maps.length)} official campaign maps where the player has a time in the top ${fmt(M.depth)}. A time outside the top ${fmt(M.depth)} does not count`, col: "Completion", items: top("maps").map(r => ({r, v: `${pct(r)}% · ${r[R.maps]}/${M.maps.length}`}))},
     // players with points in at least 75% of the campaigns, ranked by their worst placement among those they played
-    {id: "consistent", title: "Most consistent", short: "worst campaign rank",
-     sub: `worst campaign rank among the campaigns played; at least ${consNeed} of ${M.campaigns.length} campaigns (75%) played`, col: "Worst campaign rank",
+    {id: "consistent", title: "Most consistent",
+     info: `Ranked by the worst campaign rank among the campaigns played. Only players with points in at least ${consNeed} of the ${M.campaigns.length} campaigns (75%)`, col: "Worst campaign rank",
      items: rows.filter(r => nCamp(r) >= consNeed && r[R.cranks]).map(r => ({r, w: Math.max(...r[R.cranks]), k: nCamp(r)}))
        .sort((a, b) => a.w - b.w || b.k - a.k).slice(0, N)
        .map(x => ({r: x.r, v: "#" + fmt(x.w), x: x.k < M.campaigns.length ? `${x.k}/${M.campaigns.length}` : ""}))},
-    {id: "single", title: "Best single campaigns", col: "Points",
+    {id: "single", title: "Best single campaigns", info: "The highest point totals in one campaign; a player can appear more than once", col: "Points",
      items: rows.flatMap(r => r[R.camp].map((v, i) => ({r, v, i}))).sort((a, b) => b.v - a.v).slice(0, N)
        .map(x => ({r: x.r, v: fmt(x.v), x: esc(M.campaigns[x.i].name)}))},
   ];
@@ -2671,7 +2676,7 @@ function renderStats() {
       <ol>${top3.map(([r, p], i) => `<li><span class="sl-who">${who(r)}${r === wl && lw ? wrTag(lw) : ""}</span><span class="sl-pts r${i + 1}">${fmt(p)}</span></li>`).join("")}</ol>
 </button>`; }).join("");
   const li = it => `<li><div><span>${who(it.r)}${it.x ? ` <span class="muted">· ${it.x}</span>` : ""}</span><span>${it.v}</span></div></li>`;
-  $("statGrid").innerHTML = STATS.map((st, k) => `<div class="card"><h3>${st.title}${st.short ? ` <span class="muted" style="font-weight:400;font-size:12px" data-tip="${st.sub}">· ${st.short}</span>` : ""}${
+  $("statGrid").innerHTML = STATS.map((st, k) => `<div class="card"><h3>${st.title}${st.info ? `<span class="st-q" tabindex="0" data-tip="${esc(st.info)}" aria-label="${esc(st.info)}">${QMARK}</span>` : ""}${
       st.items.length > 25 ? `<button type="button" class="viewall" data-stat="${k}">View all ${ARROW}</button>` : ""}</h3>
       <ol>${st.items.slice(0, 25).map(li).join("")}</ol></div>`).join("")
     + (M.styles.length ? `<div class="card wide"><h3 class="sl-title">Style masters <span class="sl-src">${INFO}<span>Styles come from each map's tags on <a href="https://trackmania.exchange/" target="_blank" rel="noopener" title="Trackmania Exchange">TMX</a></span></span></h3>
