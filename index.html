@@ -1456,8 +1456,26 @@ function renderHome() {
   // a few facts, a different mix on every visit
   const SAID = new Set(["Official campaigns", "Players with points"]);   // already in the hero numbers
   // a peek at the Stats tab: the leader of five of its lists (each opens that list), the sixth card opens the tab
-  const statPeek = early ? [] : ["wr", "t10", "completion", "consistent", "single"].map(id => STATS.find(st => st.id === id))
-    .filter(st => st?.items.length).map(st => ({st, it: st.items[0]}));
+  // five stats picked at random on each visit, one per player: the Stats tab's list leaders, a few more records and
+  // each campaign's leader; a card opens its list, the campaign or the player
+  const statPeek = early ? [] : (() => {
+    const pool = STATS.filter(st => st.items.length).map(st => ({k: st.title, v: st.items[0].v, r: st.items[0].r, x: st.items[0].x, stat: st.id}));
+    const lead = (k, f, show = f) => { const r = TOP.reduce((b, x) => f(x) > (b ? f(b) : 0) ? x : b, null); if (r) pool.push({k, v: show(r), r}); };
+    lead("Most top 3 times", r => r[R.t3] || 0, r => fmt(r[R.t3]));
+    lead("Most times under AT", r => r[R.ats] || 0, r => fmt(r[R.ats]));
+    lead("Most campaign wins", r => r[R.best][0] === 1 ? r[R.best][1] : 0, r => fmt(r[R.best][1]));
+    const need = avgMin(), avgOk = TOP.filter(r => r[R.best][2] && campsPlayed(r) >= need);
+    if (avgOk.length) { const r = avgOk.reduce((b, x) => x[R.best][2] < b[R.best][2] ? x : b); pool.push({k: "Best average campaign rank", v: r[R.best][2].toFixed(1), r}); }
+    M.campaigns.forEach((c, ci) => { const r = TOP.reduce((b, x) => (x[R.camp][ci] || 0) > (b ? b[R.camp][ci] || 0 : 0) ? x : b, null);
+      if (r) pool.push({k: `${c.name} leader`, v: fmt(r[R.camp][ci]), r, camp: ci}); });
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    const used = new Set(), out = [];
+    let campN = 0;                        // at most two campaign leaders, so the records get their turn
+    for (const p of pool) { if (out.length === 5) break; if (used.has(p.r) || (p.camp != null && campN >= 2)) continue;
+      used.add(p.r); if (p.camp != null) campN++; out.push(p); }
+    for (const p of pool) { if (out.length === 5) break; if (!used.has(p.r)) { used.add(p.r); out.push(p); } }   // fill up if needed
+    return out;
+  })();
   const facts = early ? [] : buildFacts().filter(f => !SAID.has(f.k)).map(f => [Math.random(), f]).sort((a, b) => a[0] - b[0]).slice(0, 6).map(x => x[1]);
   const upd = M.generated ? new Date(M.generated).toLocaleString("en-GB", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}) : "";
   const skList = n => `<ul class="hlist">${Array.from({length: n}, (_, i) => `<li class="sk-li"><span class="sk-flag"></span>${skBar(["52%", "40%", "60%", "46%"][i % 4])}${skBar("54px")}</li>`).join("")}</ul>`;
@@ -1470,8 +1488,8 @@ function renderHome() {
     </div>
     <div class="card hcard hstats"><h3>Stats</h3>
     <div class="facts-grid">${early ? Array.from({length: 6}, () => `<div class="hfact sk-card">${skBar("40%")}${skBar("56%", "big")}${skBar("80%")}</div>`).join("")
-      : statPeek.map(({st, it}) => `<button type="button" class="hfact hstat" data-stat="${st.id}"><div class="fk">${st.title}</div>
-          <div class="fb">${it.v}</div><div class="fs">${who(it.r)}${it.x ? ` · ${it.x}` : ""}</div></button>`).join("")
+      : statPeek.map(p => `<button type="button" class="hfact hstat" ${p.stat ? `data-stat="${p.stat}"` : p.camp != null ? `data-pcamp="${p.camp}"` : `data-prank="${p.r[R.rank]}"`}><div class="fk">${esc(p.k)}</div>
+          <div class="fb">${p.v}</div><div class="fs">${who(p.r)}${p.x ? ` · ${p.x}` : ""}</div></button>`).join("")
         + `<button type="button" class="hfact hstat hall" data-go="stats"><div class="fk">Stats</div><div class="fb">All stats ${ARROW}</div></button>`}</div></div>`;
   // the second call (top.json has arrived) keeps the reel that is already running and only redraws the rest
   if (!early && $("homeRest") && $("home").querySelector(".reel:not(.reel-sk)")) { $("homeRest").innerHTML = rest; wireHome($("homeRest")); return; }
@@ -1489,6 +1507,8 @@ const whenReady = fn => { if (TOP && MS.country) fn(); else readyQueue.push(fn);
 function wireHome(h) {
   h.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { showTab(b.dataset.go); scrollTo({top: 0}); });
   h.querySelectorAll(".hstat[data-stat]").forEach(b => b.onclick = () => openStat(b.dataset.stat));
+  h.querySelectorAll(".hstat[data-pcamp]").forEach(b => b.onclick = () => openCampaign(+b.dataset.pcamp, -1, null, true));
+  h.querySelectorAll(".hstat[data-prank]").forEach(b => b.onclick = () => { const r = rowByRank(+b.dataset.prank); if (r) openPlayer(r, true); });
   h.querySelectorAll("[data-camp]").forEach(b => b.onclick = () => openCampaign(+b.dataset.camp, -1, null, true));
   h.querySelectorAll(".hlist li[data-mi]").forEach(li => li.onclick = () => { const mi = +li.dataset.mi; whenReady(() => openCampaign(M.maps[mi].c, -1, mi, true)); });
   // the standings fill their card's height and scroll inside it, fading at the edges like the other lists
