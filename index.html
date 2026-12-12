@@ -688,6 +688,8 @@
   .sk-row td > .sk-flag + .skb, .sk-row td > .sk-thumb + .skb { display: inline-block; vertical-align: middle; }
   .sk-flag { display: inline-block; width: 22px; height: 15px; border-radius: 3px; margin-right: 10px; vertical-align: middle; }
   .sk-thumb { display: inline-block; width: 54px; height: 32px; border-radius: 5px; margin: -6px 12px -6px 0; vertical-align: middle; }
+  .sk-li { display: flex; align-items: center; gap: 0; padding: 7px 0; list-style: none; }
+  .sk-li .skb:last-child { margin-left: auto; }
   .sk-card { display: flex; flex-direction: column; gap: 12px; min-height: 150px; }
   .skb.big { height: 18px; }
   .sk-info .mi-body { gap: 16px; }
@@ -752,6 +754,10 @@
   .hstand .hl-who { flex: 1; color: var(--text); font-size: 14px; }
   .hstand .hs-pts { font-weight: 600; font-variant-numeric: tabular-nums; }
   .home-h { margin-top: 30px; }
+  .hstats { margin-top: 14px; }
+  .hstats .facts-grid { gap: 10px; }
+  .hstats .hfact { background: var(--panel2); border-color: transparent; padding: 14px 16px; border-radius: 12px; }
+  .hstats button.hstat:hover { background: #2a2a2a; border-color: rgba(255, 255, 255, .14); }
   .reel-h { margin: 34px 0 -6px; letter-spacing: .08em; text-align: center; }
   .facts-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
   .hfact { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
@@ -1205,6 +1211,7 @@ function showTab(tab) {
   document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", !SET && x.dataset.tab === tab));
   TABS.forEach(id => $(id).classList.toggle("hidden", id !== tab));
   $("campview").classList.add("hidden");
+  if (tab === "stats" && !groupsReady()) ensureGroups().then(() => renderStats());   // style masters need the style points
 }
 // pages that take the place of the tab content: "camp" (campaign), "pf" (filtered player), "player" (player profile)
 const backLabel = () => `← ${$("tabs").querySelector(`[data-tab="${lastTab}"]`)?.textContent ?? "Ranking"}`;
@@ -1453,12 +1460,12 @@ function renderHome() {
       ${early && !single ? `<div class="card hcard"><h3>${cname} standings</h3><div class="hs-box"><div class="hs-scroll">${skList(9)}</div></div></div>`
         : standings && !single ? `<div class="card hcard"><h3>${cname} standings <span class="muted">· top ${lead.length}</span></h3><div class="hs-box"><div class="hs-scroll"><ol class="hstand">${standings}</ol></div></div></div>` : ""}
     </div>
-    <h3 class="sub-h home-h">Stats</h3>
+    <div class="card hcard hstats"><h3>Stats <span class="muted">· world</span></h3>
     <div class="facts-grid">${early ? Array.from({length: 6}, () => `<div class="hfact sk-card">${skBar("40%")}${skBar("56%", "big")}${skBar("80%")}</div>`).join("")
       : statPeek.map(({st, it}) => `<button type="button" class="hfact hstat" data-stat="${st.id}"><div class="fk">${st.title}</div>
           <div class="fb">${it.v}</div><div class="fs">${who(it.r)}${it.x ? ` · ${it.x}` : ""}</div></button>`).join("")
         + `<button type="button" class="hfact hstat hall" data-go="stats"><div class="fk">Stats</div><div class="fb">All stats ${ARROW}</div>
-          <div class="fs">Full top 100 lists and the style masters</div></button>`}</div>`;
+          <div class="fs">Full top 100 lists and the style masters</div></button>`}</div></div>`;
   // the second call (top.json has arrived) keeps the reel that is already running and only redraws the rest
   if (!early && $("homeRest") && $("home").querySelector(".reel:not(.reel-sk)")) { $("homeRest").innerHTML = rest; wireHome($("homeRest")); return; }
   $("home").innerHTML = `
@@ -2579,6 +2586,8 @@ function renderStats() {
     .sort((a, b) => styleRank(a[0]) - styleRank(b[0]) || a[1] - b[1]).map(([st]) => st).map(st => {
     const ps = [];
     let wl = null, lw = 0;
+    if (!groupsReady()) return `<div class="sl-tile"><div class="sl-head"><span class="sl-dot" style="background:${styleColor(st)}"></span><span class="sl-name">${esc(st.name)}</span><span class="muted">${st.maps} maps</span></div>
+      <ol>${[0, 1, 2].map(i => `<li class="sk-li"><span class="sk-flag"></span>${skBar(["50%", "40%", "56%"][i])}${skBar("54px")}</li>`).join("")}</ol></div>`;
     rows.forEach((r, k) => { const v = tot[k][st.id]; if (!v) return; if (v[0] > 0) ps.push([r, v[0]]); if (v[1] > lw) { lw = v[1]; wl = r; } });
     ps.sort((a, b) => b[1] - a[1]);
     const top3 = ps.slice(0, 3);
