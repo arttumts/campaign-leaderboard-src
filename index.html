@@ -495,8 +495,7 @@
   .mi-medal .mi-q { display: inline-flex; width: 16px; height: 16px; margin-left: -2px; color: var(--muted); cursor: help; outline: none; translate: 0 -.5px; }
   .mi-medal .mi-q svg { width: 16px; height: 16px; display: block; }
   .mi-medal .mi-q:hover, .mi-medal .mi-q:focus-visible { color: var(--text); }
-  .reltog { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-decoration: underline dotted rgba(255, 255, 255, .3); text-underline-offset: 4px; }
-  .reltog:hover { text-decoration-color: rgba(255, 255, 255, .7); }
+  .reltog { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
   .mi-cnt { display: inline-flex; align-items: center; gap: 5px; }
   .mi-medal .mi-cnt { font-size: 13.5px; line-height: 1; }
   .mi-cnt svg { width: 15px; height: 15px; display: block; transform: translateY(-1px); }
@@ -1862,7 +1861,7 @@ const campStart = ci => { const c = M.campaigns[ci]; if (!c) return null;
 // "x ago" or the date and time (visitor's time zone), switched by clicking
 const relBtn = d => { const ago = timeAgo(d.getTime() / 1000),
     date = d.toLocaleString("en-GB", {day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZoneName: "short"}).replace(" at ", ", ");
-  return `<button type="button" class="reltog" data-ago="${ago}" data-date="${date}" aria-label="Released ${date}: click to switch between date and time since">${relDate ? date : ago}</button>`; };
+  return `<button type="button" class="reltog" data-ago="${ago}" data-date="${date}" data-tip="${relDate ? ago : date}" aria-label="Released ${date}: click to switch between date and time since">${relDate ? date : ago}</button>`; };
 // the campaign page's header card: season art, release, the campaign's top 5 and links
 function campInfoCard(ci, d, person) {
   const c = M.campaigns[ci], up = campStart(ci), n = d.maps.length;
@@ -1926,13 +1925,13 @@ function mapInfoCard(m, list, hist, oldVid, P = {}) {
     </div>
   </div>`;
 }
-// Released: "x years ago" or the date, switched by clicking it (remembered in this browser)
+// Released: "x years ago" (default) or the date, switched by clicking it; hover shows the other one
 let relDate = false;
-try { relDate = localStorage.getItem("relDate") === "1"; } catch (e) {}
 document.addEventListener("click", e => {
   const t = e.target.closest(".reltog"); if (!t) return;
-  relDate = !relDate; try { localStorage.setItem("relDate", relDate ? "1" : "0"); } catch (e2) {}
-  document.querySelectorAll(".reltog").forEach(x => x.textContent = relDate ? x.dataset.date : x.dataset.ago);
+  relDate = !relDate;
+  document.querySelectorAll(".reltog").forEach(x => { x.textContent = relDate ? x.dataset.date : x.dataset.ago; x.dataset.tip = relDate ? x.dataset.ago : x.dataset.date; });
+  const tp = document.getElementById("tip"); if (tp && !tp.hidden) tp.textContent = t.dataset.tip;
 });
 document.addEventListener("click", e => {
   const v = e.target.closest(".mapinfo [data-vid]");
