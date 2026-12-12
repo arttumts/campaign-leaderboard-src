@@ -1060,6 +1060,15 @@ def update_wr_history(api, campaigns, map_states, account_ids, mapinfo):
                     hist[uid] = h = [[rt[aid][1], aid, score, 4]]
                     rebuilt += 1
                     continue
+            # WRs that are no longer on the board (Nadeo removed the records, e.g. a cheater's): every recorded WR
+            # faster than today's WR is gone, so drop it, and the WR before it is current again
+            removed = 0
+            while h and h[-1][2] < score:
+                h.pop(); removed += 1
+            if removed:
+                print(f"  {m.get('name', uid)}: {removed} removed WR(s) dropped from the history", flush=True)
+                if not h:
+                    hist.pop(uid, None)
             if not h:
                 hist[uid] = [[seen, aid, score, 1]]
             elif (h[-1][1], h[-1][2]) != (aid, score) and seen > h[-1][0]:
