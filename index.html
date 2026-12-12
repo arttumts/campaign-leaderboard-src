@@ -445,7 +445,11 @@
   .mi-name { margin: -6px 0 0; font-size: 26px; font-weight: 700; color: var(--strong); letter-spacing: -0.02em; line-height: 1.15; }
   .mi-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px 22px; }
   .mi-stats div { min-width: 0; }
-  .campinfo .mi-img img { object-position: right center; }
+  .campinfo .mi-img img, .pcampinfo .mi-img img { object-position: right center; }
+  .pcampinfo { margin-top: 18px; }
+  .pc-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .pc-stats .pts { color: var(--accent); }
+  @media (max-width: 900px) { .pc-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .mapinfo.campinfo { grid-template-columns: minmax(0, 360px) minmax(0, 1fr) minmax(0, 290px); }
   .ci-top { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; align-self: center; }
   .ci-top li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; column-gap: 10px; align-items: center;
@@ -2291,13 +2295,24 @@ async function playerCampaign(ci) {
   let rank = 1; sums.forEach(v => { if (Math.round(v) > mine) rank++; });
   const rows_ = d.maps.map((mi, k) => ({m: M.maps[mi], e: d.e[k].find(x => x[2] === r[R.rank])}));
   const inTop = rows_.filter(x => x.e).length;
+  const sc = {fall: "232, 92, 23", winter: "78, 128, 206", spring: "196, 92, 116", summer: "191, 208, 60"}[seasonOf(ci)] || "143, 220, 198";
   $("playerBody").innerHTML = `${backBtn}${playerHead(r)}
-    <h3 class="sub-h">${esc(c.name)}</h3>
-    <div class="stats">
-      <div><b class="pts">${fmt(mine)}</b><small>campaign points</small></div>
-      <div><b>${mine ? "#" + fmt(rank) : "–"}</b><small>campaign rank (of ${fmt(sums.size)})</small></div>
-      <div><b>${inTop}/${rows_.length}</b><small>maps in top ${fmt(M.depth)}</small></div>
-      <div><b>${rows_.filter(x => x.e && x.e[0] === 1).length}</b><small>world records</small></div>
+    <div class="mapinfo pcampinfo">
+      <div class="mi-img"><img alt="" decoding="async" src="${(SEASON_ART[seasonOf(ci)] ?? SEASON_ART.fall).src}"></div>
+      <div class="mi-body">
+        <div class="mi-kicker" style="--dc:${sc}"><i></i>Official campaign · ${rows_.length} maps</div>
+        <h3 class="mi-name">${esc(c.name)}</h3>
+        <div class="mi-stats pc-stats">
+          <div><small>Campaign points</small><b class="pts">${fmt(mine)}</b></div>
+          <div><small>Campaign rank</small><b>${mine ? `#${fmt(rank)} <span class="muted" style="font-weight:500">/ ${fmt(sums.size)}</span>` : dash}</b></div>
+          <div><small>Maps in top ${fmt(M.depth)}</small><b>${inTop}/${rows_.length}</b></div>
+          <div><small>World records</small><b>${rows_.filter(x => x.e && x.e[0] === 1).length}</b></div>
+        </div>
+        <div class="mi-links">
+          <button type="button" class="mi-btn" data-opencamp="${ci}">Campaign page ${ARROW}</button>
+          ${c.id ? `<a class="mi-btn" href="https://trackmania.io/#/campaigns/seasonal/${encodeURIComponent(c.id)}" target="_blank" rel="noopener">trackmania.io ${ARROW_OUT}</a>` : ""}
+        </div>
+      </div>
     </div>
     <div class="wrap"><table class="ptable"><thead><tr><th>Map</th><th class="num">Rank</th><th class="num">Time</th><th class="num">WR</th><th class="num">Points</th><th class="more-td"></th></tr></thead>
     <tbody>${rows_.map(({m, e}) => `<tr><td>${mapLink(m)}</td>
@@ -2305,6 +2320,7 @@ async function playerCampaign(ci) {
       <td class="num">${e ? fmtTime(e[1]) : dash}</td><td class="num muted">${fmtTime(m.wrTime)}</td>
       <td class="num">${e ? fmt(mapPts(e[0])) : dash}</td>${moreTd(m)}</tr>`).join("")}</tbody></table></div>`;
   wireBack();
+  $("playerBody").querySelector("[data-opencamp]")?.addEventListener("click", () => openCampaign(ci, -1, null, true));
 }
 
 const INFO = `<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v4M8 4.8v.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`;
