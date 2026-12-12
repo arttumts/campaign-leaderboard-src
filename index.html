@@ -2212,7 +2212,7 @@ const campThumb = ci => SET ? mapThumb(M.maps.find(m => m.c === ci) || {})
 
 const backBtn = `<button type="button" class="back">${ARROW}Back</button>`;
 // sub-views (lists, one campaign): the page's back link returns to the profile instead of the tab
-const wireBack = () => { const b = $("playerBackLink"); b.textContent = `← ${playerRow[R.name]}`; b.onclick = playerMain; scrollTo({top: 0}); };
+const wireBack = () => { const b = $("playerBackLink"); b.textContent = "← Profile"; b.onclick = playerMain; scrollTo({top: 0}); };
 
 // every map where the player has a time in the top `lim` (1 = world records)
 // the campaigns the player finished 1st, 2nd or 3rd in; a row opens that campaign's maps
