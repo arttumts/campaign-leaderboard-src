@@ -540,6 +540,7 @@
   .pcamps { table-layout: fixed; } .pcamps col:first-child { width: 30%; } .pcamps col + col { width: 11.66%; }
   .pstyles { display: flex; flex-wrap: wrap; gap: 6px; }
   #statGrid .card h3 { position: relative; padding-right: 100px; }
+  #statGrid .card.click { cursor: pointer; }
   .viewall { position: absolute; right: 0; top: 1px; background: none; border: 0; padding: 0; color: var(--muted); font: inherit; font-size: 12px;
              font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
   .viewall:hover { color: var(--accent); }
@@ -2735,7 +2736,9 @@ function renderStats() {
     + (M.styles.length ? `<div class="card wide"><h3 class="sl-title">Style masters <span class="sl-src">${INFO}<span>Styles come from each map's tags on <a href="https://trackmania.exchange/" target="_blank" rel="noopener" title="Trackmania Exchange">TMX</a></span></span></h3>
       <div class="sl-grid">${styleTiles}</div>
 </div>` : "");
-  $("statGrid").querySelectorAll(".viewall").forEach(b => b.onclick = () => openStat(STATS[+b.dataset.stat].id));
+  // the whole card opens the full list, like its View all button
+  $("statGrid").querySelectorAll(".viewall").forEach(b => { const card = b.closest(".card"), go = () => openStat(STATS[+b.dataset.stat].id);
+    card.classList.add("click"); card.onclick = e => { if (!e.target.closest(".st-q")) go(); }; });
   $("statGrid").querySelectorAll(".sl-tile").forEach(b => b.onclick = () => {
     MS.camp.clear(); MS.style.set([+b.dataset.style]); shown = 100; renderRanking(); showTab("ranking"); scrollTo({top: 0}); });
   scrollLists($("statGrid"));
