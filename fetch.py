@@ -877,6 +877,7 @@ def build(campaigns, map_states, account_ids, account_zones, countries, names, g
     for old in (out / "camp").glob("*.json"):
         old.unlink()
     latest10 = []        # newest dated top 10 times, LATEST10 per campaign: [map, pos, time, ts, name, country]
+    more_ids = []
     for ci in range(n_camp):
         mis = [mi for mi, m in enumerate(maps_out) if m["c"] == ci]
         e, l10 = [], []
@@ -915,6 +916,21 @@ def build(campaigns, map_states, account_ids, account_zones, countries, names, g
             pl[int(world_rank[i])] = [names.get(aid) or aid[:8], zone_info[i][1], (tags or {}).get(aid, "")]
         save_json(out / "camp" / f"{ci}.json", {"maps": mis, "e": e, "top": ctop, "players": pl, "np": int((col > 0).sum()),
                                                  "wrh": [wr_history_out(mi) for mi in mis]})
+        # loaded when the visitor asks for more than the top 100: campaign ranks 101-1000 and the names of everyone
+        # else in a map's top 1000 or the campaign top 1000
+        o2 = np.argsort(-col, kind="stable")[100:SCORE_DEPTH]
+        o2 = o2[col[o2] > 0]
+        more = {i for i in o2.tolist()}
+        for mi in mis:
+            me = map_entries[mi]
+            if me is not None:
+                more.update(me[0].tolist())
+        more -= who
+        more_ids.extend(account_ids[i] for i in more)
+        save_json(out / "camp" / f"{ci}m.json", {
+            "top": [[int(world_rank[i]), int(col[i]), int((col > col[i]).sum()) + 1] for i in o2],
+            "players": {int(world_rank[i]): [names.get(account_ids[i]) or account_ids[i][:8], zone_info[i][1],
+                                             (tags or {}).get(account_ids[i], "")] for i in more}})
 
     # one bit per map (in site map order): is the player in that map's top 1000? Lets the site count
     # completion for any campaign/style filter combination.
@@ -993,6 +1009,8 @@ def build(campaigns, map_states, account_ids, account_zones, countries, names, g
     wr_ids = [a for a in (account_ids[i] for i in order if shown[i])]
     seen = set(wr_ids)
     wr_ids += [a for a in hist_ids if a not in seen]      # WR holders in the history need names too
+    seen.update(hist_ids)
+    wr_ids += [a for a in more_ids if a not in seen and a not in names]   # then the rest of the top 1000s (camp/<ci>m.json)
     return meta, wr_ids
 
 

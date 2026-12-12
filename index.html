@@ -431,6 +431,11 @@
   .latest { table-layout: fixed; }
   .latest td { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .latest .c-day { width: 126px; } .latest .c-rk { width: 58px; } .latest .c-tm { width: 92px; } .latest .c-df { width: 96px; }
+  .morebtn { display: block; margin: 14px auto 0; padding: 9px 18px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2);
+    color: var(--text); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; transition: border-color .15s, color .15s; }
+  .morebtn:hover:not(:disabled) { border-color: rgba(255, 255, 255, .3); color: var(--strong); }
+  .morebtn:disabled { opacity: .6; cursor: default; }
+  .ptable tr.chline td { border-top: 2px solid rgb(255, 92, 138); }
   .ctop { table-layout: fixed; } .ctop .c-n { width: 52px; } .ctop .c-p { width: 110px; } .ctop .c-w { width: 80px; }
   .maptitle { margin-bottom: 0; font-size: 18px; }
   /* map page: the map's picture beside its basic facts, medals and links */
@@ -2016,6 +2021,13 @@ document.addEventListener("mouseover", e => {
 addEventListener("scroll", () => { thumbPop.hidden = true; }, {passive: true});
 const campCache = {};
 const loadCamp = ci => campCache[ci] ??= fetch(`${DATA}camp/${ci}.json`).then(x => { if (!x.ok) throw new Error(x.status); return x.json(); });
+// ranks 101-1000 (campaign) and the names of everyone else in the map top 1000s, loaded on "Show more"
+const moreCache = {};
+const loadMore = ci => moreCache[ci] ??= Promise.all([loadCamp(ci), fetch(`${DATA}camp/${ci}m.json`).then(x => x.ok ? x.json() : {top: [], players: {}}).catch(() => ({top: [], players: {}}))])
+  .then(([d, m]) => { Object.assign(d.players ??= {}, m.players || {}); d.topMore = m.top || []; return d; });
+// how many rows the campaign page lists (per campaign / map), grown 100 at a time by "Show more"
+const shownN = {};
+const MORE_STEP = 100;
 const ARROW = `<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 let playerRow = null, pcSort = {k: "camp", dir: -1}, compSort = {k: "", dir: 1}, compFilter = {camp: "all", style: ""};
 
@@ -2412,7 +2424,24 @@ function renderCampaigns() {
 
 // Campaign page (in place of the tab content): campaign top 100 by campaign points, or one map's WR history and top 100.
 // push = add a browser history entry, so the back button returns to where the visitor came from.
-let campSeq = 0;
+let campSeq = 0, moreHook = null;
+const moreBtn = () => moreHook?.has() ? `<button type="button" class="morebtn">Show ${MORE_STEP} more</button>` : "";
+// "Show more": load ranks 101-1000 once, then add 100 rows at a time (to the top 1,000)
+function wireMore(B, ci, P) {
+  const btn = B.querySelector(".morebtn"); if (!btn) return;
+  const h = moreHook, tb = btn.previousElementSibling.querySelector("tbody");
+  btn.onclick = async () => {
+    btn.disabled = true; btn.textContent = "Loading …";
+    if (h.need) { const d = await loadMore(ci); Object.assign(P, d.players); }
+    shownN[h.key] += MORE_STEP;
+    tb.innerHTML = h.rows();
+    const hd = btn.parentElement.querySelector("h3.sub-h");
+    if (hd) hd.innerHTML = hd.innerHTML.replace(/top [\d,]+/i, x => `${x.slice(0, 4)}${fmt(tb.rows.length)}`);
+    tb.querySelectorAll(".plink").forEach(a => a.onclick = e => { e.preventDefault();
+      const wr = +a.dataset.wr, row = TOP.find(r => r[R.rank] === wr && (!P[wr] || r[R.name] === P[wr][0])) || rows.find(r => r[R.rank] === wr); if (row) openPlayer(row); });
+    if (h.has()) { btn.disabled = false; btn.textContent = `Show ${MORE_STEP} more`; } else btn.remove();
+  };
+}
 async function openCampaign(ci, k = -1, mapIdx = null, push = true) {
   const c = M.campaigns[ci], seq = ++campSeq, body0 = $("campBody");
   const wasOpen = !$("campview").classList.contains("hidden") && $("campview").dataset.kind === "camp";
@@ -2453,19 +2482,27 @@ async function openCampaign(ci, k = -1, mapIdx = null, push = true) {
         .map(x => ({mi, j, p: x[0], t: x[1], ts: x[3], name: P[x[2]]?.[0] ?? `world #${fmt(x[2])}`, code: P[x[2]]?.[1] ?? ""})))
       .filter(x => inCtry(x.code)).sort((a, b) => b.ts - a.ts).slice(0, 5);
     const latestCol = latestHtml + latest10Html(l10, x => `data-k="${x.j}"`);
-    const ctop = byCountry ? rows.filter(r => r[R.camp][ci] > 0).sort((a, b) => b[R.camp][ci] - a[R.camp][ci]).slice(0, 100) : null;
+    const nKey = `${ci}`, nShow = shownN[nKey] = 100;
+    const ctopAll = byCountry ? rows.filter(r => r[R.camp][ci] > 0).sort((a, b) => b[R.camp][ci] - a[R.camp][ci]).slice(0, M.depth) : null;
+    const ctop = ctopAll?.slice(0, nShow);
     const cname = cst.set.size === 1 && cst.mode === "include" ? M.countries.find(c => cst.set.has(c.code))?.name : null;
     const topTitle = !byCountry ? "Campaign top 100" : cst.mode === "exclude" ? "Campaign top 100 <span class=\"muted\" style=\"font-weight:400;font-size:13px\">· countries excluded</span>"
       : `${cname ? esc(cname) : `${cst.set.size} countries`} <span class="muted" style="font-weight:400;font-size:13px">· top 100 in this campaign</span>`;
-    const topRows = byCountry
-      ? ctop.map((r, i) => { const cr = r[R.cranks]?.[ci] ?? 0;
+    const ctryRow = (r, i) => { const cr = r[R.cranks]?.[ci] ?? 0;
           return `<tr><td class="num ${i < 3 ? "r" + (i + 1) : ""}">${i + 1}</td><td><a href="#" class="plink" data-wr="${r[R.rank]}">${who(r)}</a></td>
-            <td class="num muted">${cr ? "#" + fmt(cr) : dash}</td><td class="num ${i < 3 ? "r" + (i + 1) : ""}">${fmt(r[R.camp][ci])}</td></tr>`; }).join("")
-      : (d.top || []).map(([wr, pts, cr]) => `<tr><td class="num ${rkc(cr)}">${cr}</td><td>${person(wr)}</td><td class="num ${rkc(cr)}">${fmt(pts)}</td></tr>`).join("");
+            <td class="num muted">${cr ? "#" + fmt(cr) : dash}</td><td class="num ${i < 3 ? "r" + (i + 1) : ""}">${fmt(r[R.camp][ci])}</td></tr>`; };
+    const campRow = ([wr, pts, cr]) => `<tr><td class="num ${rkc(cr)}">${cr}</td><td>${person(wr)}</td><td class="num ${rkc(cr)}">${fmt(pts)}</td></tr>`;
+    const campAll = () => [...(d.top || []), ...(d.topMore || [])];
+    const topRows = byCountry ? ctop.map(ctryRow).join("") : campAll().slice(0, nShow).map(campRow).join("");
+    // more rows to show: the country list from the loaded players, the world list up to the campaign top 1000
+    const hasMore = () => byCountry ? (shownN[nKey] < ctopAll.length) : shownN[nKey] < Math.min(M.depth, d.np || 0) && (d.topMore ? shownN[nKey] < campAll().length : true);
+    moreHook = {key: nKey, has: hasMore, need: !byCountry,
+      rows: () => byCountry ? ctopAll.slice(0, shownN[nKey]).map(ctryRow).join("") : campAll().slice(0, shownN[nKey]).map(campRow).join("")};
     body = `${campInfoCard(ci, d, person)}${latestCol}<div><h3 class="sub-h">${topTitle}</h3><div class="wrap"><table class="ptable ctop"><colgroup><col class="c-n"><col>${byCountry ? `<col class="c-w">` : ""}<col class="c-p"></colgroup><thead><tr><th class="num">#</th><th>Player</th>${byCountry ? `<th class="num">World</th>` : ""}<th class="num">Points</th></tr></thead><tbody>${
-      topRows || `<tr><td colspan="4" class="muted">No players from the selected countries in this campaign.</td></tr>`}</tbody></table></div></div>`;
+      topRows || `<tr><td colspan="4" class="muted">No players from the selected countries in this campaign.</td></tr>`}</tbody></table></div>${moreBtn()}</div>`;
   } else {
-    const m = M.maps[d.maps[k]], list = d.e[k].filter(x => x[0] <= 100);
+    const m = M.maps[d.maps[k]], all = d.e[k] || [], list = all.filter(x => x[0] <= 100);
+    const nKey = `${ci}:${k}`; shownN[nKey] = 100;
     // WR history, newest first: when the change was seen, holder, time and the improvement on the previous WR
     // kind: 0 exact (seen by this site), 1 WR when tracking started (date unknown), 2 imported, 3 date = when seen, 4 starting WR (exact)
     const hist = (d.wrh?.[k] || []).map((h, j, a) => ({t: h[0], name: h[1], code: h[2], score: h[3], kind: h[4], vid: h[5], gain: j ? a[j - 1][3] - h[3] : null})).reverse();
@@ -2488,6 +2525,14 @@ async function openCampaign(ci, k = -1, mapIdx = null, push = true) {
     // stacked like the campaign view: WR history and this map's newest top 10 times above the top 100
     const l10m = (d.e[k] || []).filter(x => x[0] <= 10 && x[3]).sort((a, b) => b[3] - a[3]).slice(0, 5)
       .map(x => ({mi: d.maps[k], j: k, p: x[0], t: x[1], ts: x[3], name: P[x[2]]?.[0] ?? `world #${fmt(x[2])}`, code: P[x[2]]?.[1] ?? ""}));
+    // the champion medal line sits above the first time slower than the medal
+    const chT = m.ch && m.ch[1] > 0 ? m.ch[0] : null;
+    const mapRow = ([p, t, wr, ts], j, a) => `<tr${chT != null && t > chT && (j === 0 ? false : a[j - 1][1] <= chT) ? ` class="chline"` : ""}><td class="num ${rkc(p)}">${p}</td><td>${person(wr)}</td>
+        ${timeCell(t, p === 1 ? (m.wrTime === t ? ytBtn(m) : "") : (wrT == null ? "" : `<span class="behind">(+${((t - wrT) / 1000).toFixed(3)})</span>`)
+          + (m.ytOld && m.ytOld[1] === t ? ytBtn(m, m.ytOld[0], "Watch this former WR") : ""))}
+        <td class="num muted">${ts ? wrWhen(ts, 0) : p === 1 && hist[0]?.score === t ? dateCell(hist[0]) : dash}</td><td class="num">${fmt(mapPts(p))}</td></tr>`;
+    const mapRows = n => all.slice(0, n).map(mapRow).join("");
+    moreHook = {key: nKey, has: () => shownN[nKey] < all.length, need: true, rows: () => mapRows(shownN[nKey])};
     body = `${mapInfoCard(m, list, hist, oldVid, P)}
       <div class="mapstack">${histHtml}${l10m.length ? `<h3 class="sub-h">Latest top 10s</h3>
       <div class="wrap"><table class="ptable mapt">${COLG}<thead><tr><th class="num">#</th><th>Player</th><th class="tcell"><span class="t">Time</span></th><th class="num">Driven</th><th class="num">Points</th></tr></thead><tbody>${
@@ -2495,17 +2540,14 @@ async function openCampaign(ci, k = -1, mapIdx = null, push = true) {
         ${timeCell(x.t, wrT == null || x.t <= wrT ? "" : `<span class="behind">(+${((x.t - wrT) / 1000).toFixed(3)})</span>`)}
         <td class="num muted">${wrWhen(x.ts, 0)}</td><td class="num">${fmt(mapPts(x.p))}</td></tr>`).join("")}</tbody></table></div>` : ""}</div>
       <div><h3 class="sub-h">Top 100</h3>
-      <div class="wrap"><table class="ptable mapt">${COLG}<thead><tr><th class="num">#</th><th>Player</th><th class="tcell"><span class="t">Time</span></th><th class="num">Driven</th><th class="num">Points</th></tr></thead><tbody>${
-      list.map(([p, t, wr, ts]) => `<tr><td class="num ${rkc(p)}">${p}</td><td>${person(wr)}</td>
-        ${timeCell(t, p === 1 ? (m.wrTime === t ? ytBtn(m) : "") : (wrT == null ? "" : `<span class="behind">(+${((t - wrT) / 1000).toFixed(3)})</span>`)
-          + (m.ytOld && m.ytOld[1] === t ? ytBtn(m, m.ytOld[0], "Watch this former WR") : ""))}
-        <td class="num muted">${ts ? wrWhen(ts, 0) : p === 1 && hist[0]?.score === t ? dateCell(hist[0]) : dash}</td><td class="num">${fmt(mapPts(p))}</td></tr>`).join("")}</tbody></table></div></div>`;
+      <div class="wrap"><table class="ptable mapt">${COLG}<thead><tr><th class="num">#</th><th>Player</th><th class="tcell"><span class="t">Time</span></th><th class="num">Driven</th><th class="num">Points</th></tr></thead><tbody>${mapRows(shownN[nKey])}</tbody></table></div>${moreBtn()}</div>`;
   }
   const B = $("campBody"), top0 = B.getBoundingClientRect().top + scrollY;
   B.innerHTML = `${back}<h2>${esc(c.name)}</h2>${tabs}${body}`;
   if (!wasOpen || scrollY > top0) scrollTo({top: wasOpen ? Math.max(0, top0 - 120) : 0});
   B.querySelector(".backlink").onclick = goBackToTab;
   B.querySelectorAll(".maptabs button").forEach(b => b.onclick = () => openCampaign(ci, +b.dataset.k));
+  wireMore(B, ci, P);
   B.querySelectorAll(".latest tr.click").forEach(tr => tr.onclick = () => openCampaign(ci, +tr.dataset.k));
   B.querySelectorAll(".plink").forEach(a => a.onclick = e => { e.preventDefault();
     const wr = +a.dataset.wr, row = TOP.find(r => r[R.rank] === wr && (!P[wr] || r[R.name] === P[wr][0])) || rows.find(r => r[R.rank] === wr); if (row) openPlayer(row); });
