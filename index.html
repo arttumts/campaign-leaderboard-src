@@ -516,6 +516,9 @@
   .mi-btn.brand:hover, .mi-btn.brand:focus-visible { background: rgba(var(--bc), .2); border-color: rgba(var(--bc), .7); color: #fff; }
   .mi-btn.ytlink { --bc: 255, 0, 51; --bt: 255, 92, 112; }
   .mi-btn.ytlink svg { width: 18px; height: 14px; }
+  .bico { width: 15px; height: 15px; flex: none; background: currentColor; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; }
+  .mi-btn.tmio .bico { --ico: url(img/icons/tmio.png); width: 16px; height: 16px; }
+  .mi-btn.tmx .bico { --ico: url(img/icons/tmx.png); width: 14px; height: 14px; }
   .mi-btn.tmio { --bc: 47, 140, 255; --bt: 110, 175, 255; }
   .mi-btn.tmx { --bc: 110, 255, 160; --bt: 110, 255, 160; }
   .mi-old { display: inline-flex; align-items: center; font-size: 13px; }
@@ -1897,7 +1900,7 @@ function campInfoCard(ci, d, person) {
       </div>
       <div class="mi-links">
         ${yt ? `<a class="mi-btn brand ytlink" href="${yt}" target="_blank" rel="noopener">${PLAY_ICON}WR comparison ${ARROW_OUT}</a>` : ""}
-        ${c.id ? `<a class="mi-btn brand tmio" href="https://trackmania.io/#/campaigns/seasonal/${encodeURIComponent(c.id)}" target="_blank" rel="noopener">trackmania.io ${ARROW_OUT}</a>` : ""}
+        ${c.id ? `<a class="mi-btn brand tmio" href="https://trackmania.io/#/campaigns/seasonal/${encodeURIComponent(c.id)}" target="_blank" rel="noopener"><i class="bico"></i>trackmania.io ${ARROW_OUT}</a>` : ""}
       </div>
     </div>
     ${top5.length ? `<ol class="ci-top">${top5.map(([wr, pts, cr]) => `<li><span class="ci-r ${rkc(cr)}">${cr}</span><span class="ci-p">${person(wr)}</span><span class="ci-pts">${fmt(pts)}</span></li>`).join("")}</ol>` : ""}
@@ -1929,8 +1932,8 @@ function mapInfoCard(m, list, hist, oldVid, P = {}) {
           [["gold", med[0]], ["silver", med[1]], ["bronze", med[2]]].filter(x => x[1]).map(([k, t]) => `<span class="ms-i"><img src="img/medals/${k}.png" alt=""><span class="ms-t">${fmtTime(t)}</span></span>`).join("")}</span>` : ""}</div>
       <div class="mi-links">
         ${vid ? `<a class="mi-btn brand ytlink" href="https://www.youtube.com/watch?v=${encodeURIComponent(vid)}" target="_blank" rel="noopener">${PLAY_ICON}${m.yt ? "WR video" : `Older WR video (${fmtTime(m.ytOld[1])})`} ${ARROW_OUT}</a>` : ""}
-        ${mapUrl(m) ? `<a class="mi-btn brand tmio" href="${mapUrl(m)}" target="_blank" rel="noopener">trackmania.io ${ARROW_OUT}</a>` : ""}
-        ${m.tmx ? `<a class="mi-btn brand tmx" href="https://trackmania.exchange/mapshow/${m.tmx}" target="_blank" rel="noopener">TMX ${ARROW_OUT}</a>` : ""}
+        ${mapUrl(m) ? `<a class="mi-btn brand tmio" href="${mapUrl(m)}" target="_blank" rel="noopener"><i class="bico"></i>trackmania.io ${ARROW_OUT}</a>` : ""}
+        ${m.tmx ? `<a class="mi-btn brand tmx" href="https://trackmania.exchange/mapshow/${m.tmx}" target="_blank" rel="noopener"><i class="bico"></i>TMX ${ARROW_OUT}</a>` : ""}
         ${oldVid ? `<span class="mi-old">${oldVid}</span>` : ""}
         ${m.uid ? `<button type="button" class="mi-btn" data-copy-uid="${esc(m.uid)}">${COPY_ICON}<span>Copy UID</span></button>` : ""}
       </div>
@@ -2362,7 +2365,7 @@ async function playerCampaign(ci) {
         </div>
         <div class="mi-links">
           <button type="button" class="mi-btn" data-opencamp="${ci}">Campaign page ${ARROW}</button>
-          ${c.id ? `<a class="mi-btn brand tmio" href="https://trackmania.io/#/campaigns/seasonal/${encodeURIComponent(c.id)}" target="_blank" rel="noopener">trackmania.io ${ARROW_OUT}</a>` : ""}
+          ${c.id ? `<a class="mi-btn brand tmio" href="https://trackmania.io/#/campaigns/seasonal/${encodeURIComponent(c.id)}" target="_blank" rel="noopener"><i class="bico"></i>trackmania.io ${ARROW_OUT}</a>` : ""}
         </div>
       </div>
       ${around.length ? `<ol class="ci-top">${around.map(x => `<li class="${x === r ? "me" : ""}" data-prank="${x[R.rank]}"><span class="ci-r ${rkc(x[R.cranks]?.[ci])}">${x[R.cranks]?.[ci] || ""}</span><span class="ci-p">${who(x)}</span><span class="ci-pts">${fmt(x[R.camp][ci])}</span></li>`).join("")}</ol>` : ""}
