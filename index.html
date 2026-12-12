@@ -783,7 +783,9 @@
   .home-h { margin-top: 30px; }
   .hstats { margin-top: 14px; }
   .hstats .facts-grid { gap: 10px; }
-  .hstats .hfact { background: var(--panel2); border-color: transparent; padding: 14px 16px; border-radius: 12px; }
+  .hstats .hfact { background: var(--panel2); border-color: transparent; padding: 14px 16px; border-radius: 12px; position: relative; }
+  .hstats .hfact .fk { padding-right: 22px; }
+  .st-q.hq { top: 12px; right: 12px; }
   .hstats button.hstat:hover { background: #2a2a2a; border-color: rgba(255, 255, 255, .14); }
   .reel-h { margin: 34px 0 -6px; letter-spacing: .08em; text-align: center; }
   .facts-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
@@ -1478,15 +1480,15 @@ function renderHome() {
   // five stats picked at random on each visit, one per player: the Stats tab's list leaders, a few more records and
   // each campaign's leader; a card opens its list, the campaign or the player
   const statPeek = early ? [] : (() => {
-    const pool = STATS.filter(st => st.items.length).map(st => ({k: st.title, v: st.items[0].v, r: st.items[0].r, x: st.items[0].x, stat: st.id}));
-    const lead = (k, f, show = f) => { const r = TOP.reduce((b, x) => f(x) > (b ? f(b) : 0) ? x : b, null); if (r) pool.push({k, v: show(r), r}); };
-    lead("Most top 3 times", r => r[R.t3] || 0, r => fmt(r[R.t3]));
-    lead("Most times under AT", r => r[R.ats] || 0, r => fmt(r[R.ats]));
-    lead("Most campaign wins", r => r[R.best][0] === 1 ? r[R.best][1] : 0, r => fmt(r[R.best][1]));
+    const pool = STATS.filter(st => st.items.length).map(st => ({k: st.title, v: st.items[0].v, r: st.items[0].r, x: st.items[0].x, stat: st.id, info: st.info}));
+    const lead = (k, info, f, show = f) => { const r = TOP.reduce((b, x) => f(x) > (b ? f(b) : 0) ? x : b, null); if (r) pool.push({k, v: show(r), r, info}); };
+    lead("Most top 3 times", "Times in the top 3 right now, counted over all official campaign maps", r => r[R.t3] || 0, r => fmt(r[R.t3]));
+    lead("Most times under AT", "Times faster than the author medal, counted over all official campaign maps", r => r[R.ats] || 0, r => fmt(r[R.ats]));
+    lead("Most campaign wins", "Campaigns where the player is #1 in campaign points", r => r[R.best][0] === 1 ? r[R.best][1] : 0, r => fmt(r[R.best][1]));
     const need = avgMin(), avgOk = TOP.filter(r => r[R.best][2] && campsPlayed(r) >= need);
-    if (avgOk.length) { const r = avgOk.reduce((b, x) => x[R.best][2] < b[R.best][2] ? x : b); pool.push({k: "Best average campaign rank", v: r[R.best][2].toFixed(1), r}); }
+    if (avgOk.length) { const r = avgOk.reduce((b, x) => x[R.best][2] < b[R.best][2] ? x : b); pool.push({k: "Best average campaign rank", v: r[R.best][2].toFixed(1), r, info: `Average campaign rank over the campaigns played. Only players with points in at least ${need} campaigns`}); }
     M.campaigns.forEach((c, ci) => { const r = TOP.reduce((b, x) => (x[R.camp][ci] || 0) > (b ? b[R.camp][ci] || 0 : 0) ? x : b, null);
-      if (r) pool.push({k: `${c.name} leader`, v: fmt(r[R.camp][ci]), r, camp: ci}); });
+      if (r) pool.push({k: `${c.name} leader`, v: fmt(r[R.camp][ci]), r, camp: ci, info: `Most campaign points in ${c.name}`}); });
     for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
     const used = new Set(), out = [];
     let campN = 0;                        // at most two campaign leaders, so the records get their turn
@@ -1507,7 +1509,7 @@ function renderHome() {
     </div>
     <div class="card hcard hstats"><h3>Stats</h3>
     <div class="facts-grid">${early ? Array.from({length: 6}, () => `<div class="hfact sk-card">${skBar("40%")}${skBar("56%", "big")}${skBar("80%")}</div>`).join("")
-      : statPeek.map(p => `<button type="button" class="hfact hstat" ${p.stat ? `data-stat="${p.stat}"` : p.camp != null ? `data-pcamp="${p.camp}"` : `data-prank="${p.r[R.rank]}"`}><div class="fk">${esc(p.k)}</div>
+      : statPeek.map(p => `<button type="button" class="hfact hstat" ${p.stat ? `data-stat="${p.stat}"` : p.camp != null ? `data-pcamp="${p.camp}"` : `data-prank="${p.r[R.rank]}"`}><div class="fk">${esc(p.k)}</div>${p.info ? `<span class="st-q hq" data-tip="${esc(p.info)}" aria-label="${esc(p.info)}">${QMARK}</span>` : ""}
           <div class="fb">${p.v}</div><div class="fs">${who(p.r)}${p.x ? ` · ${p.x}` : ""}</div></button>`).join("")
         + `<button type="button" class="hfact hstat hall" data-go="stats"><div class="fk">Stats</div><div class="fb">More stats ${ARROW}</div></button>`}</div></div>`;
   // the second call (top.json has arrived) keeps the reel that is already running and only redraws the rest
