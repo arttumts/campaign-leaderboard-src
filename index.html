@@ -1460,12 +1460,11 @@ function renderHome() {
       ${early && !single ? `<div class="card hcard"><h3>${cname} standings</h3><div class="hs-box"><div class="hs-scroll">${skList(9)}</div></div></div>`
         : standings && !single ? `<div class="card hcard"><h3>${cname} standings <span class="muted">· top ${lead.length}</span></h3><div class="hs-box"><div class="hs-scroll"><ol class="hstand">${standings}</ol></div></div></div>` : ""}
     </div>
-    <div class="card hcard hstats"><h3>Stats <span class="muted">· world</span></h3>
+    <div class="card hcard hstats"><h3>Stats</h3>
     <div class="facts-grid">${early ? Array.from({length: 6}, () => `<div class="hfact sk-card">${skBar("40%")}${skBar("56%", "big")}${skBar("80%")}</div>`).join("")
       : statPeek.map(({st, it}) => `<button type="button" class="hfact hstat" data-stat="${st.id}"><div class="fk">${st.title}</div>
           <div class="fb">${it.v}</div><div class="fs">${who(it.r)}${it.x ? ` · ${it.x}` : ""}</div></button>`).join("")
-        + `<button type="button" class="hfact hstat hall" data-go="stats"><div class="fk">Stats</div><div class="fb">All stats ${ARROW}</div>
-          <div class="fs">Full top 100 lists and the style masters</div></button>`}</div></div>`;
+        + `<button type="button" class="hfact hstat hall" data-go="stats"><div class="fk">Stats</div><div class="fb">All stats ${ARROW}</div></button>`}</div></div>`;
   // the second call (top.json has arrived) keeps the reel that is already running and only redraws the rest
   if (!early && $("homeRest") && $("home").querySelector(".reel:not(.reel-sk)")) { $("homeRest").innerHTML = rest; wireHome($("homeRest")); return; }
   $("home").innerHTML = `
