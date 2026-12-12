@@ -759,6 +759,10 @@
   .hfact .fb { font-size: 26px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; margin: 6px 0 4px; color: var(--strong); }
   .hfact .fb .flag { width: 24px; height: 18px; vertical-align: 1px; margin-right: 6px; }
   .hfact .fs { color: var(--muted); font-size: 13.5px; }
+  button.hstat { text-align: left; font: inherit; color: inherit; cursor: pointer; transition: border-color .15s, background .15s, transform .15s; }
+  button.hstat:hover { border-color: rgba(255, 255, 255, .22); background: var(--panel2); transform: translateY(-2px); }
+  .hstat .fb { font-size: 24px; } .hstat .fs { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hstat.hall .fb { color: var(--accent); display: flex; align-items: center; gap: 8px; }
   .hfact .fs b { color: var(--text); font-weight: 600; }
   .home-upd { font-size: 12.5px; margin: 22px 0 0; }
   @media (max-width: 1100px) { .home-grid, .facts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -1436,6 +1440,9 @@ function renderHome() {
       <span class="hl-who">${who(r)}</span><span class="hs-pts ${rkc(i + 1)}">${fmt(r[R.camp][cur])}</span></li>`).join("");
   // a few facts, a different mix on every visit
   const SAID = new Set(["Official campaigns", "Players with points"]);   // already in the hero numbers
+  // a peek at the Stats tab: the leader of five of its lists (each opens that list), the sixth card opens the tab
+  const statPeek = early ? [] : ["wr", "t10", "completion", "consistent", "single"].map(id => STATS.find(st => st.id === id))
+    .filter(st => st?.items.length).map(st => ({st, it: st.items[0]}));
   const facts = early ? [] : buildFacts().filter(f => !SAID.has(f.k)).map(f => [Math.random(), f]).sort((a, b) => a[0] - b[0]).slice(0, 6).map(x => x[1]);
   const upd = M.generated ? new Date(M.generated).toLocaleString("en-GB", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}) : "";
   const skList = n => `<ul class="hlist">${Array.from({length: n}, (_, i) => `<li class="sk-li"><span class="sk-flag"></span>${skBar(["52%", "40%", "60%", "46%"][i % 4])}${skBar("54px")}</li>`).join("")}</ul>`;
@@ -1446,10 +1453,12 @@ function renderHome() {
       ${early && !single ? `<div class="card hcard"><h3>${cname} standings</h3><div class="hs-box"><div class="hs-scroll">${skList(9)}</div></div></div>`
         : standings && !single ? `<div class="card hcard"><h3>${cname} standings <span class="muted">· top ${lead.length}</span></h3><div class="hs-box"><div class="hs-scroll"><ol class="hstand">${standings}</ol></div></div></div>` : ""}
     </div>
-    <h3 class="sub-h home-h">Worth knowing</h3>
+    <h3 class="sub-h home-h">Stats</h3>
     <div class="facts-grid">${early ? Array.from({length: 6}, () => `<div class="hfact sk-card">${skBar("40%")}${skBar("56%", "big")}${skBar("80%")}</div>`).join("")
-      : facts.map(f => `<div class="hfact"><div class="fk">${f.k}</div><div class="fb">${f.b}</div><div class="fs">${f.s}</div></div>`).join("")}</div>
-    ${upd ? `<p class="muted home-upd">Leaderboards last read ${esc(upd)}.</p>` : ""}`;
+      : statPeek.map(({st, it}) => `<button type="button" class="hfact hstat" data-stat="${st.id}"><div class="fk">${st.title}</div>
+          <div class="fb">${it.v}</div><div class="fs">${who(it.r)}${it.x ? ` · ${it.x}` : ""}</div></button>`).join("")
+        + `<button type="button" class="hfact hstat hall" data-go="stats"><div class="fk">Stats</div><div class="fb">All stats ${ARROW}</div>
+          <div class="fs">Full top 100 lists and the style masters</div></button>`}</div>`;
   // the second call (top.json has arrived) keeps the reel that is already running and only redraws the rest
   if (!early && $("homeRest") && $("home").querySelector(".reel:not(.reel-sk)")) { $("homeRest").innerHTML = rest; wireHome($("homeRest")); return; }
   $("home").innerHTML = `
@@ -1465,6 +1474,7 @@ let readyQueue = [];
 const whenReady = fn => { if (TOP && MS.country) fn(); else readyQueue.push(fn); };
 function wireHome(h) {
   h.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { showTab(b.dataset.go); scrollTo({top: 0}); });
+  h.querySelectorAll(".hstat[data-stat]").forEach(b => b.onclick = () => openStat(b.dataset.stat));
   h.querySelectorAll("[data-camp]").forEach(b => b.onclick = () => openCampaign(+b.dataset.camp, -1, null, true));
   h.querySelectorAll(".hlist li[data-mi]").forEach(li => li.onclick = () => { const mi = +li.dataset.mi; whenReady(() => openCampaign(M.maps[mi].c, -1, mi, true)); });
   // the standings fill their card's height and scroll inside it, fading at the edges like the other lists
