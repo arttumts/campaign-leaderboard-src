@@ -2242,8 +2242,8 @@ function playerCompletion(inTop) {
   const depth = fmt(M.depth);
   $("playerBody").innerHTML = `${backBtn}${playerHead(r)}
     <div class="tools ctools"><div class="ctog" role="group" aria-label="Show maps">
-      <button type="button" data-in="1" class="${inTop ? "on" : ""}" data-tip="Maps with a time in the top ${depth}">Completed <span>${yes.length}</span></button>
-      <button type="button" data-in="0" class="${inTop ? "" : "on"}">Missing <span>${no.length}</span></button></div>
+      <button type="button" data-in="1" class="${inTop ? "on" : ""}" data-tip="Maps with a time in the top ${depth}">✅ Completed <span>${yes.length}</span></button>
+      <button type="button" data-in="0" class="${inTop ? "" : "on"}">❌ Missing <span>${no.length}</span></button></div>
       <select id="compCamp"><option value="all">All campaigns</option>${M.campaigns.map((c, i) => `<option value="${i}">${esc(c.name)}</option>`).reverse().join("")}</select>
       <select id="compStyle"><option value="">All styles</option>${M.styles.map((st, i) => `<option value="${i}">${esc(st.name)} (${st.maps} maps)</option>`).join("")}</select></div>
     ${list.length ? `<div class="wrap"><table class="ptable"><thead><tr>${th("map", "Map")}${th("camp", "Campaign")}${th("sty", "Styles")}${inTop ? th("rank", "Rank", "num") + th("time", "Time", "num") + th("marg", `Ahead of #${depth}`, "num") : th("rank", "Rank", "num") + th("time", "Time", "num") + th("cut", `#${depth} time`, "num") + th("behind", `Behind #${depth}`, "num")}</tr></thead>
