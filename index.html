@@ -435,7 +435,11 @@
     color: var(--text); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; transition: border-color .15s, color .15s; }
   .morebtn:hover:not(:disabled) { border-color: rgba(255, 255, 255, .3); color: var(--strong); }
   .morebtn:disabled { opacity: .6; cursor: default; }
-  .ptable tr.chline td { border-top: 2px solid rgb(255, 92, 138); }
+  .ptable tr.chline td { border-top: 2px solid rgb(255, 92, 138); position: relative; }
+  @media (min-width: 900px) { .wrap:has(tr.chline) { overflow: visible; } }
+  @media (max-width: 899px) { .chmed { left: 2px; width: 20px; height: 20px; top: -11px; } }
+  .chhit { position: absolute; left: 0; right: 0; top: -7px; height: 12px; cursor: help; }
+  .chmed { position: absolute; left: -34px; top: -14px; width: 26px; height: 26px; cursor: help; z-index: 1; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .6)); }
   .ctop { table-layout: fixed; } .ctop .c-n { width: 52px; } .ctop .c-p { width: 110px; } .ctop .c-w { width: 80px; }
   .maptitle { margin-bottom: 0; font-size: 18px; }
   /* map page: the map's picture beside its basic facts, medals and links */
@@ -2528,10 +2532,15 @@ async function openCampaign(ci, k = -1, mapIdx = null, push = true) {
       .map(x => ({mi: d.maps[k], j: k, p: x[0], t: x[1], ts: x[3], name: P[x[2]]?.[0] ?? `world #${fmt(x[2])}`, code: P[x[2]]?.[1] ?? ""}));
     // the champion medal line sits above the first time slower than the medal
     const chT = m.ch && m.ch[1] > 0 ? m.ch[0] : null;
-    const mapRow = ([p, t, wr, ts], j, a) => `<tr${chT != null && t > chT && (j === 0 ? false : a[j - 1][1] <= chT) ? ` class="chline"` : ""}><td class="num ${rkc(p)}">${p}</td><td>${person(wr)}</td>
+    // champion line: the medal on the left edge, and hovering the line (or the medal) shows the medal time
+    const chTip = chT != null ? `Champion medal: ${fmtTime(chT)}` : "";
+    const chHit = `<span class="chhit" data-tip="${chTip}"></span>`;
+    const mapRow = ([p, t, wr, ts], j, a) => { const ch = chT != null && t > chT && j > 0 && a[j - 1][1] <= chT;
+      return `<tr${ch ? ` class="chline"` : ""}><td class="num ${rkc(p)}">${ch ? `<img class="chmed" src="img/medals/champion.png" alt="" data-tip="${chTip}">${chHit}` : ""}${p}</td><td>${ch ? chHit : ""}${person(wr)}</td>
         ${timeCell(t, p === 1 ? (m.wrTime === t ? ytBtn(m) : "") : (wrT == null ? "" : `<span class="behind">(+${((t - wrT) / 1000).toFixed(3)})</span>`)
           + (m.ytOld && m.ytOld[1] === t ? ytBtn(m, m.ytOld[0], "Watch this former WR") : ""))}
-        <td class="num muted">${ts ? wrWhen(ts, 0) : p === 1 && hist[0]?.score === t ? dateCell(hist[0]) : dash}</td><td class="num">${fmt(mapPts(p))}</td></tr>`;
+        <td class="num muted">${ts ? wrWhen(ts, 0) : p === 1 && hist[0]?.score === t ? dateCell(hist[0]) : dash}</td><td class="num">${fmt(mapPts(p))}</td></tr>`
+        .replace(/(<td[^>]*>)(?!<img class="chmed"|<span class="chhit")/g, ch ? `$1${chHit}` : "$1"); };
     const mapRows = n => all.slice(0, n).map(mapRow).join("");
     moreHook = {key: nKey, has: () => shownN[nKey] < all.length, need: true, rows: () => mapRows(shownN[nKey])};
     body = `${mapInfoCard(m, list, hist, oldVid, P)}
