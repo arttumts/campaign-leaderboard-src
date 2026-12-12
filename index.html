@@ -738,6 +738,10 @@
   .card .hlist .hl-who { color: var(--muted); } .card .hlist .hl-time { color: var(--strong); }
   .card .hlist .hl-side > span:last-child { color: var(--muted); }
   .hcard { display: flex; flex-direction: column; }
+  .hstandcard { cursor: pointer; transition: border-color .15s; }
+  .hstandcard:hover { border-color: rgba(255, 255, 255, .16); }
+  .hstandcard .hs-name { cursor: pointer; }
+  .hstandcard .hs-name:hover { text-decoration: underline; text-underline-offset: 3px; }
   .hs-scroll { scrollbar-color: transparent transparent !important; transition: scrollbar-color .2s ease; }   /* the scrollbar shows only on hover */
   .hcard:hover .hs-scroll, .hs-scroll:focus-within { scrollbar-color: #3a3a3a transparent !important; }
   .hs-box { position: relative; flex: none; height: 350px; margin: 4px -8px 0 0; }
@@ -1444,7 +1448,7 @@ function renderHome() {
   const early = !TOP;
   const lead = early ? [] : [...TOP].filter(r => r[R.camp][cur] > 0).sort((a, b) => b[R.camp][cur] - a[R.camp][cur]).slice(0, 50);
   const standings = lead.map((r, i) => `<li class="click" data-rank="${r[R.rank]}"><span class="hs-n ${rkc(i + 1)}">${i + 1}</span>
-      <span class="hl-who">${who(r)}</span><span class="hs-pts ${rkc(i + 1)}">${fmt(r[R.camp][cur])}</span></li>`).join("");
+      <span class="hl-who"><span class="hs-name">${who(r)}</span></span><span class="hs-pts ${rkc(i + 1)}">${fmt(r[R.camp][cur])}</span></li>`).join("");
   // a few facts, a different mix on every visit
   const SAID = new Set(["Official campaigns", "Players with points"]);   // already in the hero numbers
   // a peek at the Stats tab: the leader of five of its lists (each opens that list), the sixth card opens the tab
@@ -1457,7 +1461,7 @@ function renderHome() {
     <div class="home-grid">
       ${wrList ? `<div class="card hcard"><h3>Latest ${cname} WRs</h3><div class="hs-box"><div class="hs-scroll"><ul class="hlist">${wrList}</ul></div></div></div>` : ""}
       ${early && !single ? `<div class="card hcard"><h3>${cname} standings</h3><div class="hs-box"><div class="hs-scroll">${skList(9)}</div></div></div>`
-        : standings && !single ? `<div class="card hcard"><h3>${cname} standings</h3><div class="hs-box"><div class="hs-scroll"><ol class="hstand">${standings}</ol></div></div></div>` : ""}
+        : standings && !single ? `<div class="card hcard hstandcard" data-cur="${cur}"><h3>${cname} standings</h3><div class="hs-box"><div class="hs-scroll"><ol class="hstand">${standings}</ol></div></div></div>` : ""}
       ${oldList ? `<div class="card hcard"><h3>Latest top 10s</h3><div class="hs-box"><div class="hs-scroll"><ul class="hlist">${oldList}</ul></div></div></div>` : ""}
     </div>
     <div class="card hcard hstats"><h3>Stats</h3>
@@ -1487,7 +1491,11 @@ function wireHome(h) {
   h.querySelectorAll(".hs-scroll").forEach(sc => { const upd = () => { sc.classList.toggle("scrolled", sc.scrollTop > 2);
     sc.classList.toggle("end", sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 2);
     sc.parentElement.classList.toggle("end", sc.classList.contains("end")); }; sc.addEventListener("scroll", upd, {passive: true}); upd(); });
-  h.querySelectorAll(".hstand li[data-rank]").forEach(li => li.onclick = () => { const r = rowByRank(+li.dataset.rank); if (r) openPlayer(r, true); });
+  // the standings card opens the campaign's full leaderboard (the ranking filtered to it); a player's name opens their profile
+  h.querySelectorAll(".hstand li[data-rank] .hs-name").forEach(n => n.onclick = e => { e.stopPropagation();
+    const r = rowByRank(+n.closest("li").dataset.rank); if (r) openPlayer(r, true); });
+  h.querySelectorAll(".hstandcard").forEach(c => c.onclick = () => {
+    MS.style.clear(); MS.camp.set([+c.dataset.cur]); shown = 100; renderRanking(); showTab("ranking"); scrollTo({top: 0}); });
 }
 
 // the hero reel: cards sit at slots -2..+2 around the focused one and step one slot left every few seconds;
