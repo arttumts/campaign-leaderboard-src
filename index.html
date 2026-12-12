@@ -1499,7 +1499,7 @@ function renderHome() {
     <div class="facts-grid">${early ? Array.from({length: 6}, () => `<div class="hfact sk-card">${skBar("40%")}${skBar("56%", "big")}${skBar("80%")}</div>`).join("")
       : statPeek.map(p => `<button type="button" class="hfact hstat" ${p.stat ? `data-stat="${p.stat}"` : p.camp != null ? `data-pcamp="${p.camp}"` : `data-prank="${p.r[R.rank]}"`}><div class="fk">${esc(p.k)}</div>
           <div class="fb">${p.v}</div><div class="fs">${who(p.r)}${p.x ? ` · ${p.x}` : ""}</div></button>`).join("")
-        + `<button type="button" class="hfact hstat hall" data-go="stats"><div class="fk">Stats</div><div class="fb">All stats ${ARROW}</div></button>`}</div></div>`;
+        + `<button type="button" class="hfact hstat hall" data-go="stats"><div class="fk">Stats</div><div class="fb">More stats ${ARROW}</div></button>`}</div></div>`;
   // the second call (top.json has arrived) keeps the reel that is already running and only redraws the rest
   if (!early && $("homeRest") && $("home").querySelector(".reel:not(.reel-sk)")) { $("homeRest").innerHTML = rest; wireHome($("homeRest")); return; }
   $("home").innerHTML = `
