@@ -455,6 +455,8 @@
   .ci-top li.me .ci-pts { color: var(--accent); }
   @media (max-width: 1100px) { .mapinfo.pcampinfo { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); } .pcampinfo .ci-top { grid-column: 1 / -1; } }
   .pc-stats .pts { color: var(--accent); }
+  .pc-click { cursor: pointer; border-radius: 6px; transition: color .15s; }
+  .pc-click:hover b, .pc-click:focus-visible b { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
   @media (max-width: 900px) { .pc-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .mapinfo.campinfo { grid-template-columns: minmax(0, 360px) minmax(0, 1fr) minmax(0, 290px); }
   .ci-top { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; align-self: center; }
@@ -2323,7 +2325,7 @@ async function playerCampaign(ci) {
   // the per-map ranks below come from the campaign's top 100 lists
   const mine = Math.round(r[R.camp][ci] || 0), rank = r[R.cranks]?.[ci] || 0;
   const bits = mapBits(r), inBits = mi => bits ? (bits[mi >> 3] >> (mi & 7)) & 1 : 0;
-  const rows_ = d.maps.map((mi, k) => ({m: M.maps[mi], e: d.e[k].find(x => x[2] === r[R.rank])}));
+  const rows_ = d.maps.map((mi, k) => ({mi, m: M.maps[mi], e: d.e[k].find(x => x[2] === r[R.rank])}));
   const inTop = bits ? d.maps.filter(inBits).length : rows_.filter(x => x.e).length;
   const best = rows_.filter(x => x.e).sort((a, b) => a.e[0] - b.e[0])[0], nWr = rows_.filter(x => x.e && x.e[0] === 1).length;
   const mapNo = m => /-\s*(\d+)\s*$/.exec(m.name)?.[1] ?? m.name;
@@ -2341,11 +2343,11 @@ async function playerCampaign(ci) {
         <h3 class="mi-name">${esc(c.name)}</h3>
         <div class="mi-stats pc-stats">
           <div><small>Points</small><b class="pts">${fmt(mine)}</b></div>
-          <div><small>Rank</small><b>${rank ? `#${fmt(rank)}${d.np ? ` <span class="muted" style="font-weight:500">/ ${fmt(d.np)}</span>` : ""}` : dash}</b></div>
+          <div><small>Rank</small><b>${rank ? `#${fmt(rank)}` : dash}</b></div>
           <div><small>${r[R.code] ? esc(countryName(r[R.code])) : "Country"}</small><b>${ctryRank ? `${flag(r[R.code])}#${fmt(ctryRank)}` : dash}</b></div>
           <div><small>Top ${fmt(M.depth)}</small><b>${inTop}/${rows_.length}</b></div>
-          ${nWr ? `<div><small>WRs</small><b>${nWr}</b></div>` : ""}
-          <div><small>Best map</small><b>${best ? `${esc(mapNo(best.m))} <span class="muted" style="font-weight:500">·</span> <span class="${rkc(best.e[0])}">#${fmt(best.e[0])}</span>` : dash}</b></div>
+          ${nWr ? `<div class="pc-click" data-pcwr role="button" tabindex="0"><small>WRs</small><b>${nWr}</b></div>` : ""}
+          <div${best ? ` class="pc-click" data-pcbest role="button" tabindex="0"` : ""}><small>Best map</small><b>${best ? `${esc(mapNo(best.m))} <span class="muted" style="font-weight:500">·</span> <span class="${rkc(best.e[0])}">#${fmt(best.e[0])}</span>` : dash}</b></div>
         </div>
         <div class="mi-links">
           <button type="button" class="mi-btn" data-opencamp="${ci}">Campaign page ${ARROW}</button>
@@ -2355,11 +2357,20 @@ async function playerCampaign(ci) {
       ${around.length ? `<ol class="ci-top">${around.map(x => `<li class="${x === r ? "me" : ""}" data-prank="${x[R.rank]}"><span class="ci-r ${rkc(x[R.cranks]?.[ci])}">${x[R.cranks]?.[ci] || ""}</span><span class="ci-p">${who(x)}</span><span class="ci-pts">${fmt(x[R.camp][ci])}</span></li>`).join("")}</ol>` : ""}
     </div>
     <div class="wrap"><table class="ptable"><thead><tr><th>Map</th><th class="num">Rank</th><th class="num">Time</th><th class="num">WR</th><th class="num">Points</th><th class="more-td"></th></tr></thead>
-    <tbody>${rows_.map(({m, e}) => `<tr><td>${mapLink(m)}</td>
+    <tbody></tbody></table></div>`;
+  const tb = $("playerBody").querySelector(".ptable tbody");
+  const fill = list => { tb.innerHTML = list.map(({m, e}) => `<tr><td>${mapLink(m)}</td>
       <td class="num ${rkc(e && e[0])}">${e ? "#" + fmt(e[0]) : dash}</td>
       <td class="num">${e ? fmtTime(e[1]) : dash}</td><td class="num muted">${fmtTime(m.wrTime)}</td>
-      <td class="num">${e ? fmt(mapPts(e[0])) : dash}</td>${moreTd(m)}</tr>`).join("")}</tbody></table></div>`;
+      <td class="num">${e ? fmt(mapPts(e[0])) : dash}</td>${moreTd(m)}</tr>`).join(""); };
+  fill(rows_);
   wireBack();
+  const act = (el, fn) => { if (!el) return; el.onclick = fn; el.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fn(); } }; };
+  // WRs: the maps by the player's rank, WRs first; best map: open that map
+  act($("playerBody").querySelector("[data-pcwr]"), () => {
+    fill([...rows_].sort((a, b) => (a.e ? a.e[0] : 1e9) - (b.e ? b.e[0] : 1e9)));
+    tb.closest("table").scrollIntoView({behavior: "smooth", block: "start"}); });
+  act($("playerBody").querySelector("[data-pcbest]"), () => openCampaign(ci, -1, best.mi, true));
   $("playerBody").querySelector("[data-opencamp]")?.addEventListener("click", () => openCampaign(ci, -1, null, true));
   $("playerBody").querySelectorAll(".pcampinfo .ci-top li[data-prank]:not(.me)").forEach(li => li.onclick = () => { const x = rowByRank(+li.dataset.prank); if (x) openPlayer(x, true); });
 }
