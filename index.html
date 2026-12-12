@@ -1455,10 +1455,10 @@ function renderHome() {
   const skList = n => `<ul class="hlist">${Array.from({length: n}, (_, i) => `<li class="sk-li"><span class="sk-flag"></span>${skBar(["52%", "40%", "60%", "46%"][i % 4])}${skBar("54px")}</li>`).join("")}</ul>`;
   const rest = `
     <div class="home-grid">
-      ${wrList ? `<div class="card hcard"><h3>Latest WRs <span class="muted">· ${cname}</span></h3><div class="hs-box"><div class="hs-scroll"><ul class="hlist">${wrList}</ul></div></div></div>` : ""}
-      ${oldList ? `<div class="card hcard"><h3>New top 10 times <span class="muted">· ${single ? "latest" : "older campaigns"}</span></h3><div class="hs-box"><div class="hs-scroll"><ul class="hlist">${oldList}</ul></div></div></div>` : ""}
+      ${wrList ? `<div class="card hcard"><h3>Latest ${cname} WRs</h3><div class="hs-box"><div class="hs-scroll"><ul class="hlist">${wrList}</ul></div></div></div>` : ""}
+      ${oldList ? `<div class="card hcard"><h3>${single ? "New top 10 times" : "New top 10s in older campaigns"}</h3><div class="hs-box"><div class="hs-scroll"><ul class="hlist">${oldList}</ul></div></div></div>` : ""}
       ${early && !single ? `<div class="card hcard"><h3>${cname} standings</h3><div class="hs-box"><div class="hs-scroll">${skList(9)}</div></div></div>`
-        : standings && !single ? `<div class="card hcard"><h3>${cname} standings <span class="muted">· top ${lead.length}</span></h3><div class="hs-box"><div class="hs-scroll"><ol class="hstand">${standings}</ol></div></div></div>` : ""}
+        : standings && !single ? `<div class="card hcard"><h3>${cname} standings</h3><div class="hs-box"><div class="hs-scroll"><ol class="hstand">${standings}</ol></div></div></div>` : ""}
     </div>
     <div class="card hcard hstats"><h3>Stats</h3>
     <div class="facts-grid">${early ? Array.from({length: 6}, () => `<div class="hfact sk-card">${skBar("40%")}${skBar("56%", "big")}${skBar("80%")}</div>`).join("")
