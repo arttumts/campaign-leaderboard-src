@@ -514,8 +514,8 @@
   .mi-btn.primary svg { width: 18px; height: 14px; }
   .mi-btn.brand { background: rgba(var(--bc), .12); border-color: rgba(var(--bc), .38); color: rgb(var(--bt, var(--bc))); }
   .mi-btn.brand:hover, .mi-btn.brand:focus-visible { background: rgba(var(--bc), .2); border-color: rgba(var(--bc), .7); color: #fff; }
-  .mi-btn.yt { --bc: 255, 0, 51; --bt: 255, 92, 112; }
-  .mi-btn.yt svg { width: 18px; height: 14px; }
+  .mi-btn.ytlink { --bc: 255, 0, 51; --bt: 255, 92, 112; }
+  .mi-btn.ytlink svg { width: 18px; height: 14px; }
   .mi-btn.tmio { --bc: 47, 140, 255; --bt: 110, 175, 255; }
   .mi-btn.tmx { --bc: 245, 158, 40; --bt: 250, 185, 90; }
   .mi-old { display: inline-flex; align-items: center; font-size: 13px; }
@@ -1896,7 +1896,7 @@ function campInfoCard(ci, d, person) {
         <div><small>All WRs combined</small><b>${wrSum ? `<span data-tip="All ${n} maps back to back at WR pace">${fmtTime(wrSum)}</span>` : dash}</b></div>
       </div>
       <div class="mi-links">
-        ${yt ? `<a class="mi-btn brand yt" href="${yt}" target="_blank" rel="noopener">${PLAY_ICON}WR comparison ${ARROW_OUT}</a>` : ""}
+        ${yt ? `<a class="mi-btn brand ytlink" href="${yt}" target="_blank" rel="noopener">${PLAY_ICON}WR comparison ${ARROW_OUT}</a>` : ""}
         ${c.id ? `<a class="mi-btn brand tmio" href="https://trackmania.io/#/campaigns/seasonal/${encodeURIComponent(c.id)}" target="_blank" rel="noopener">trackmania.io ${ARROW_OUT}</a>` : ""}
       </div>
     </div>
@@ -1928,7 +1928,7 @@ function mapInfoCard(m, list, hist, oldVid, P = {}) {
       <div class="mi-medals">${m.ch ? `<a class="mi-medal ch" href="https://champion-medals.com/campaign/${encodeURIComponent(camp.toLowerCase().replace(/\s+/g, ""))}" target="_blank" rel="noopener"><img src="img/medals/champion.png" alt="Champion">${fmtTime(m.ch[0])}<i class="mi-div" aria-hidden="true"></i><span class="mi-cnt" aria-label="${fmt(m.ch[1])} players">${PERSON_ICON}${fmt(m.ch[1])}</span></a>` : ""}${m.cut ? `<span class="mi-medal">${TOP1000_MEDAL}${fmtTime(m.cut)}<span class="mi-q" tabindex="0" data-tip="The #${fmt(M.depth)} time: drive this or faster to get into the top ${fmt(M.depth)}" aria-label="The #${fmt(M.depth)} time: drive this or faster to get into the top ${fmt(M.depth)}"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7.25" fill="none" stroke="currentColor" stroke-opacity=".45"/><path d="M6.1 6.3a1.95 1.95 0 1 1 2.7 1.8c-.5.22-.8.6-.8 1.1v.45" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="11.5" r=".95" fill="currentColor"/></svg></span></span>` : ""}${medal("AT", m.at, "author")}${med[0] ? `<span class="mi-medal mstack" tabindex="0" aria-label="Gold ${fmtTime(med[0])}, silver ${fmtTime(med[1])}, bronze ${fmtTime(med[2])}">${
           [["gold", med[0]], ["silver", med[1]], ["bronze", med[2]]].filter(x => x[1]).map(([k, t]) => `<span class="ms-i"><img src="img/medals/${k}.png" alt=""><span class="ms-t">${fmtTime(t)}</span></span>`).join("")}</span>` : ""}</div>
       <div class="mi-links">
-        ${vid ? `<a class="mi-btn brand yt" href="https://www.youtube.com/watch?v=${encodeURIComponent(vid)}" target="_blank" rel="noopener">${PLAY_ICON}${m.yt ? "WR video" : `Older WR video (${fmtTime(m.ytOld[1])})`} ${ARROW_OUT}</a>` : ""}
+        ${vid ? `<a class="mi-btn brand ytlink" href="https://www.youtube.com/watch?v=${encodeURIComponent(vid)}" target="_blank" rel="noopener">${PLAY_ICON}${m.yt ? "WR video" : `Older WR video (${fmtTime(m.ytOld[1])})`} ${ARROW_OUT}</a>` : ""}
         ${mapUrl(m) ? `<a class="mi-btn brand tmio" href="${mapUrl(m)}" target="_blank" rel="noopener">trackmania.io ${ARROW_OUT}</a>` : ""}
         ${m.tmx ? `<a class="mi-btn brand tmx" href="https://trackmania.exchange/mapshow/${m.tmx}" target="_blank" rel="noopener">TMX ${ARROW_OUT}</a>` : ""}
         ${oldVid ? `<span class="mi-old">${oldVid}</span>` : ""}
