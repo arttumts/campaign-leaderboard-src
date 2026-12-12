@@ -2325,7 +2325,7 @@ async function playerCampaign(ci) {
   const bits = mapBits(r), inBits = mi => bits ? (bits[mi >> 3] >> (mi & 7)) & 1 : 0;
   const rows_ = d.maps.map((mi, k) => ({m: M.maps[mi], e: d.e[k].find(x => x[2] === r[R.rank])}));
   const inTop = bits ? d.maps.filter(inBits).length : rows_.filter(x => x.e).length;
-  const best = rows_.filter(x => x.e).sort((a, b) => a.e[0] - b.e[0])[0];
+  const best = rows_.filter(x => x.e).sort((a, b) => a.e[0] - b.e[0])[0], nWr = rows_.filter(x => x.e && x.e[0] === 1).length;
   const mapNo = m => /-\s*(\d+)\s*$/.exec(m.name)?.[1] ?? m.name;
   // rank among the player's countrymen in this campaign, and the standings around them (the list of the world top players)
   const byCamp = TOP.filter(x => x[R.camp][ci] > 0).sort((a, b) => b[R.camp][ci] - a[R.camp][ci]);
@@ -2340,12 +2340,12 @@ async function playerCampaign(ci) {
         <div class="mi-kicker" style="--dc:${sc}"><i></i>Official campaign · ${rows_.length} maps</div>
         <h3 class="mi-name">${esc(c.name)}</h3>
         <div class="mi-stats pc-stats">
-          <div><small>Campaign points</small><b class="pts">${fmt(mine)}</b></div>
-          <div><small>Campaign rank</small><b>${rank ? `#${fmt(rank)}${d.np ? ` <span class="muted" style="font-weight:500">/ ${fmt(d.np)}</span>` : ""}` : dash}</b></div>
-          <div><small>${r[R.code] ? `${esc(countryName(r[R.code]))} rank` : "Country rank"}</small><b>${ctryRank ? `${flag(r[R.code])}#${fmt(ctryRank)}` : dash}</b></div>
-          <div><small>Maps in top ${fmt(M.depth)}</small><b>${inTop}/${rows_.length}</b></div>
-          <div><small>World records</small><b>${rows_.filter(x => x.e && x.e[0] === 1).length}</b></div>
-          <div><small>Best map</small><b>${best ? `<span class="${rkc(best.e[0])}">#${fmt(best.e[0])}</span> <span class="muted" style="font-weight:500">· ${esc(mapNo(best.m))}</span>` : dash}</b></div>
+          <div><small>Points</small><b class="pts">${fmt(mine)}</b></div>
+          <div><small>Rank</small><b>${rank ? `#${fmt(rank)}${d.np ? ` <span class="muted" style="font-weight:500">/ ${fmt(d.np)}</span>` : ""}` : dash}</b></div>
+          <div><small>${r[R.code] ? esc(countryName(r[R.code])) : "Country"}</small><b>${ctryRank ? `${flag(r[R.code])}#${fmt(ctryRank)}` : dash}</b></div>
+          <div><small>Top ${fmt(M.depth)}</small><b>${inTop}/${rows_.length}</b></div>
+          ${nWr ? `<div><small>WRs</small><b>${nWr}</b></div>` : ""}
+          <div><small>Best map</small><b>${best ? `${esc(mapNo(best.m))} <span class="muted" style="font-weight:500">·</span> <span class="${rkc(best.e[0])}">#${fmt(best.e[0])}</span>` : dash}</b></div>
         </div>
         <div class="mi-links">
           <button type="button" class="mi-btn" data-opencamp="${ci}">Campaign page ${ARROW}</button>
