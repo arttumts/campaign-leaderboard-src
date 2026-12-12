@@ -698,6 +698,8 @@
   .sk-row td > .sk-flag + .skb, .sk-row td > .sk-thumb + .skb { display: inline-block; vertical-align: middle; }
   .sk-flag { display: inline-block; width: 22px; height: 15px; border-radius: 3px; margin-right: 10px; vertical-align: middle; }
   .sk-thumb { display: inline-block; width: 54px; height: 32px; border-radius: 5px; margin: -6px 12px -6px 0; vertical-align: middle; }
+  .sk-pill { display: inline-block; height: 26px; border-radius: 999px; border: 1px solid var(--line);
+             background: linear-gradient(90deg, #1e1e1e 25%, #282828 50%, #1e1e1e 75%) 0 0 / 200% 100%; animation: skel 1.4s linear infinite; }
   .sk-li { display: flex; align-items: center; gap: 0; padding: 7px 0; list-style: none; }
   .sk-li .skb:last-child { margin-left: auto; }
   .sk-card { display: flex; flex-direction: column; gap: 12px; min-height: 150px; }
@@ -2168,7 +2170,7 @@ function playerMain() {
         <td class="num">${camp[i] ? fmt(camp[i]) : dash}</td>${shownT.map(j => `<td class="num">${tierN[i][j] || dash}</td>`).join("")}
         <td class="num muted">${countMaps(r, mis)}/${mis.length}</td></tr>`; }).join("")}</tbody></table></div>`;
   if (!groupsReady()) ensureGroups().then(() => { if (playerRow === r && $("playerBody").querySelector("#pcamps") && !$("playerBody").querySelector(".back")) playerMain(); });
-  const styles = !groupsReady() ? `<h3 class="sub-h">Strongest styles</h3><div class="pstyles">${Array.from({length: 5}, () => `<span class="chip sk-chip">${skBar("110px")}</span>`).join("")}</div>`
+  const styles = !groupsReady() ? `<h3 class="sub-h">Strongest styles</h3><div class="pstyles">${[176, 168, 182, 170, 192].map(w => `<span class="sk-pill" style="width:${w}px"></span>`).join("")}</div>`
     : M.styles.length ? `<h3 class="sub-h">Strongest styles</h3><div class="pstyles">${
       Object.entries(styleTotals(r)).sort((a, b) => b[1][0] - a[1][0]).slice(0, 5)
         .map(([t, [p, w]]) => chip(+t, ` <b>${fmt(p)}</b>${w ? ` · ${w} WR${w > 1 ? "s" : ""}` : ""}`)).join("")}</div>` : "";
