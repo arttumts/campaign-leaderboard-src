@@ -1411,8 +1411,8 @@ function renderHome() {
   // newest WRs in the current campaign (from each map's WR date)
   const wrs = M.maps.map((m, mi) => ({m, mi})).filter(x => x.m.c === cur && x.m.wrDate?.[0])
     .sort((a, b) => b.m.wrDate[0] - a.m.wrDate[0]).slice(0, 10);
-  // newest top 10 times in older campaigns
-  const old = (M.latest10 || []).filter(x => M.maps[x[0]]?.c !== cur || single).sort((a, b) => b[3] - a[3]).slice(0, 10);
+  // newest top 10 times on any map, the current campaign included
+  const old = (M.latest10 || []).filter(x => M.maps[x[0]]).sort((a, b) => b[3] - a[3]).slice(0, 10);
   const row = (mi, who_, time, when, extra = "") => `<li class="click season-${seasonOf(M.maps[mi].c)}" data-mi="${mi}">${mapThumb(M.maps[mi])}
       <div class="hl-main"><span class="hl-map">${esc(M.maps[mi].name)}</span><span class="hl-who">${who_}</span></div>
       <div class="hl-side"><span class="hl-time">${time}${extra}</span><span class="muted">${when}</span></div></li>`;
@@ -1458,7 +1458,7 @@ function renderHome() {
       ${wrList ? `<div class="card hcard"><h3>Latest ${cname} WRs</h3><div class="hs-box"><div class="hs-scroll"><ul class="hlist">${wrList}</ul></div></div></div>` : ""}
       ${early && !single ? `<div class="card hcard"><h3>${cname} standings</h3><div class="hs-box"><div class="hs-scroll">${skList(9)}</div></div></div>`
         : standings && !single ? `<div class="card hcard"><h3>${cname} standings</h3><div class="hs-box"><div class="hs-scroll"><ol class="hstand">${standings}</ol></div></div></div>` : ""}
-      ${oldList ? `<div class="card hcard"><h3>${single ? "New top 10 times" : "New top 10s in older campaigns"}</h3><div class="hs-box"><div class="hs-scroll"><ul class="hlist">${oldList}</ul></div></div></div>` : ""}
+      ${oldList ? `<div class="card hcard"><h3>Latest top 10s</h3><div class="hs-box"><div class="hs-scroll"><ul class="hlist">${oldList}</ul></div></div></div>` : ""}
     </div>
     <div class="card hcard hstats"><h3>Stats</h3>
     <div class="facts-grid">${early ? Array.from({length: 6}, () => `<div class="hfact sk-card">${skBar("40%")}${skBar("56%", "big")}${skBar("80%")}</div>`).join("")
